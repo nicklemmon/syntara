@@ -451,14 +451,6 @@ def get_value() -> int:
     return _value  # No lock! Race condition!
 ```
 
-## References
-
-- **Audit lifecycle:** `src/syntara/audit/lifecycle.py` - State machine with lock
-- **OTEL logging:** `src/syntara/audit/otel_logging.py` - State machine with lock  
-- **Metrics emission:** `src/syntara/metrics/emission.py` - Protected counters and dedup set
-- **Metrics store:** `src/syntara/metrics/store.py` - Thread-safe collection wrapper
-- **Auth dependencies:** `src/syntara/auth/dependencies.py` - Thread-safe singleton
-
 ## See Also
 
 - [Python threading documentation](https://docs.python.org/3/library/threading.html)

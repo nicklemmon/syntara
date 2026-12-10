@@ -243,103 +243,15 @@ Schema names must use readable, unabbreviated resource names matching the parent
 
 ## Base Resource Model Hierarchy
 
-All database-backed resources inherit from the base model hierarchy:
-
-```
-BaseResource
-├── id: UUID (auto-generated)
-├── created_at: datetime (UTC, auto-set)
-├── updated_at: datetime (UTC, auto-updated)
-└── labels: dict[str, str] (JSONB)
-    │
-    ├── NamedResource
-    │   ├── name: str (1–255 chars)
-    │   └── description: str | None (max 2000 chars)
-    │
-    ├── SoftDeletableResource
-    │   ├── deleted_at: datetime | None
-    │   └── deleted_by: UUID | None
-    │
-    ├── UserOwnedResource
-    │   ├── created_by: UUID
-    │   └── updated_by: UUID | None
-    │
-    └── Resource (composite — extends all above)
-```
-
-Choose the appropriate base class:
-
-| Base class | Use when |
-|---|---|
-| `BaseResource` | Minimal: ID, timestamps, labels only |
-| `NamedResource` | Resource needs a user-facing name |
-| `UserOwnedResource` | Resource tracks who created/modified it |
-| `SoftDeletableResource` | Resource supports soft delete |
-| `Resource` | Full-featured (name + ownership + soft delete) |
+Source: `src/syntara/core/models/base/`. Domain models extend these bases rather than redefining id, timestamps, or labels.
 
 ## Soft Delete
 
-Resources inheriting `SoftDeletableResource`:
-
-- Are soft-deleted by setting `deleted_at` and `deleted_by`
-- Are automatically filtered from list queries (`WHERE deleted_at IS NULL`)
-- Can be restored via `restore()` method (sets both fields to `NULL`)
-
-Methods provided by `SoftDeletableResource`:
-
-```python
-resource.soft_delete(user_id=current_user.id)  # sets deleted_at + deleted_by
-resource.is_deleted()                           # returns bool
-resource.restore()                              # clears deleted_at + deleted_by
-```
-
-### cascade_delete Configuration
-
-Relationships to soft-deletable resources use `cascade_delete=False` when the database has `RESTRICT` constraints (prevents deletion if related records exist):
-
-```python
-versions: list["WorkflowVersion"] = Relationship(
-    back_populates="workflow", cascade_delete=False
-)
-```
-
-Exception: relationships where parent deletion should remove children (e.g., tool-manager domain) use `cascade_delete=True`.
+Source: `src/syntara/core/models/base/`. Relationships default to no cascade; use `cascade_delete=True` only where deleting the parent must remove its children (for example the tool-manager domain).
 
 ## Field Validators
 
-### Labels Validation
-
-`BaseResource` validates the `labels` JSONB field before Pydantic coercion:
-
-```python
-@field_validator("labels", mode="before")
-@classmethod
-def validate_labels(cls, v):
-    # Must be a dict
-    # All keys must be strings
-    # All values must be strings
-    # Raises SafeValueError with messages from ValidationMessages
-```
-
-### Server Defaults
-
-All `BaseResource` fields use PostgreSQL server defaults to ensure consistency for direct SQL inserts:
-
-- `created_at`, `updated_at`: `server_default=text("now()")`
-- `labels`: `server_default=text("'{}'::jsonb")`
-
-### JSONB GIN Index
-
-Resources with label filtering should define a GIN index for performance:
-
-```python
-class MyModel(Resource, table=True):
-    __table_args__ = (
-        Index("ix_mymodel_labels", "labels", postgresql_using="gin"),
-    )
-```
-
----
+Source: `src/syntara/core/models/base/`. Resources that support label filtering define a GIN index on `labels` (see [Database: GIN Index](database.md#gin-index)).
 
 ## List Endpoints
 
@@ -878,17 +790,6 @@ Both list and CRUD compliance tests run as part of `make test-api-compliance` an
 
 ## Tooling vs Convention
 
-**Enforced by tooling:**
-
-- `limit` range validation (Pydantic, 1–100)
-- Cursor size validation (max 1024 bytes)
-- `__filterable_fields__` / `__sortable_fields__` enforcement in filter/sort utilities
-- `SafeValueError` for invalid filter fields, operators, and sort fields (HTTP 422)
-- RFC 9457 error response format for all validation errors (`application/problem+json`)
-- CRUD status code compliance tests (201 for creates, 204 for deletes, 404 declarations)
-- `@fastapi_exception` decorator for domain exception → HTTP status mapping
-- `IntegrityError` catch-all handler for unhandled unique constraint violations (409)
-
 **Convention only:**
 
 - Model naming patterns (`Create`, `Read`, `Update`, `ListParams`, `ListResponse`)
@@ -898,35 +799,5 @@ Both list and CRUD compliance tests run as part of `make test-api-compliance` an
 - AND/OR filter combination semantics (enforced at runtime, not by static tooling)
 - `_get_or_raise()` pattern for fetch-or-404 in service layer
 - Name conflict pre-check vs `IntegrityError` catch strategy
-
-## Reference
-
-| File | Purpose |
-|---|---|
-| `src/syntara/core/models/pagination.py` | `ResourcesResponse` and pagination models |
-| `src/syntara/core/models/base/query_params.py` | `BaseListParams` |
-| `src/syntara/core/models/base/` | Base resource model hierarchy |
-| `src/syntara/core/utils/pagination.py` | Cursor pagination implementation |
-| `src/syntara/core/utils/filters.py` | Filter parsing and application |
-| `src/syntara/core/utils/sorting.py` | Sort parsing and application |
-| `src/syntara/core/utils/cursor.py` | Cursor encoding/decoding |
-| `src/syntara/core/constants.py` | Pagination constants |
-| `src/syntara/core/services/base.py` | `BaseService.list_resources()` |
-| `src/syntara/core/models/error.py` | `ErrorData` model (RFC 9457 Problem Details) |
-| `src/syntara/core/error_handlers.py` | Error handler functions and `PROBLEM_TYPES` registry |
-| `src/syntara/core/exceptions.py` | `SafeValueError` definition |
-| `src/syntara/core/exception_registry.py` | `@fastapi_exception` decorator |
-| `src/syntara/aap/router.py` | AAP proxy endpoints (known exception) |
-| `src/syntara/aap/models/responses.py` | `AAPListResponse` model (known exception) |
-| `src/syntara/authz/services/role_assignment_service.py` | Custom sorting/pagination (known exception — joined columns) |
-| `src/syntara/credentials/router.py` | Reference CRUD router implementation |
-| `src/syntara/credentials/services/credential_service.py` | Reference service with `_get_or_raise`, `_find_by_name` |
-| `tests/unit/api/compliance/test_list_endpoint_compliance.py` | List endpoint compliance validation tests |
-| `tests/unit/api/compliance/test_list_endpoint_discovery.py` | List endpoint discovery mechanism tests |
-| `tests/unit/api/compliance/test_crud_endpoint_compliance.py` | CRUD endpoint compliance validation tests |
-| `tests/unit/api/compliance/test_crud_endpoint_discovery.py` | CRUD endpoint discovery mechanism tests |
-| `tests/unit/api/compliance/endpoint_discovery.py` | Discovery logic and helpers |
-| `tests/unit/api/compliance/list_compliance_exclusions.yaml` | List exclusion registry with justifications |
-| `tests/unit/api/compliance/crud_compliance_exclusions.yaml` | CRUD exclusion registry with justifications |
 
 Generated By: Claude Code

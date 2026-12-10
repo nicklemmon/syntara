@@ -226,6 +226,7 @@ ignore = [
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "logging.getLogger".msg = "Create module loggers with structlog.stdlib.get_logger(__name__) and log with keyword arguments."
+"structlog.configure".msg = "structlog is configured once, in syntara.core.logging (configure_app_logging)."
 
 # Pyrefly configuration — used in pre-commit for fast local type checking (~3s).
 # Mypy (strict) continues to run in CI via a dedicated GitHub Actions job.

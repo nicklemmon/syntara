@@ -8,33 +8,11 @@ Pre-commit is the single source of truth for all formatting tools and their vers
 
 ## Tool Inventory
 
-| Tool | Scope | Pre-commit Hook ID | Config |
-|------|-------|--------------------|--------|
-| [Ruff](https://docs.astral.sh/ruff/) | Python formatting + linting | `ruff-format` | `pyproject.toml` `[tool.ruff]` |
-| [yamlfmt](https://github.com/google/yamlfmt) | YAML formatting | `yamlfmt` | `.pre-commit-config.yaml` hook args |
-| trailing-whitespace | Strip trailing spaces from all files | `trailing-whitespace` | `--markdown-linebreak-ext=md` (preserves 2+ trailing spaces in `.md` as markdown line breaks) |
-| end-of-file-fixer | Ensure files end with newline | `end-of-file-fixer` | — |
-| mixed-line-ending | Enforce LF line endings | `mixed-line-ending` | `--fix=lf` |
-| [mypy](https://mypy.readthedocs.io/) | Type checking | — (not a pre-commit hook; runs via `make typecheck`) | `pyproject.toml` `[tool.mypy]` |
-| [pyrefly](https://github.com/nicolo-ribaudo/pyrefly) | Fast type checking (~3s) | `pyrefly` | `pyproject.toml` |
-| `check_file_formatting.py` | Check-only verification (trailing whitespace, EOF, line endings) | — (standalone script) | CLI args |
+Source: `.pre-commit-config.yaml` and `backend/pyproject.toml` list every formatter and its scope.
 
 ## Makefile Targets
 
-| Target | Behavior |
-|--------|----------|
-| `make format` | Modifies files. Runs ruff + pre-commit formatting hooks (trailing-whitespace, end-of-file-fixer, mixed-line-ending, yamlfmt) |
-| `make lint` | Verifies. Runs check-only tools first (ruff check, ruff format --check, check_file_formatting.py, mypy), then pre-commit hooks. Pre-commit hooks may modify files when drift is detected (same pattern as api-spec-bundle, generate-api-client) |
-
-### Expected Workflow
-
-```
-make format    # fix everything
-make lint      # verify — first run may update generated files (spec, client)
-make lint      # second run should pass (idempotent)
-```
-
-If `make lint` fails on the first run due to spec/client regeneration, running it again confirms convergence. If it fails on the second run, there is a formatting tool conflict that must be resolved.
+Run `make help` for targets. If `make lint` fails twice in a row after regenerating specs or clients, the generators are not converging: fix that rather than committing.
 
 ## Generated File Cleanup
 

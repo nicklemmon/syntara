@@ -46,7 +46,6 @@ from syntara.workflows.models import Execution
 
 logger = structlog.stdlib.get_logger(__name__)
 
-
 class ExecutionService:
     async def start_execution(self, workflow_id: UUID) -> Execution:
         logger.info("Starting execution", workflow_id=workflow_id)
@@ -55,13 +54,7 @@ class ExecutionService:
 
 ## Configuration
 
-Logging is configured centrally in `src/syntara/core/logging/logging.py` via `configure_structlog()`.
-
-This function is called:
-- At application startup in `src/syntara/__init__.py`
-- In test setup in `tests/conftest.py`
-
-**Do not configure structlog in individual modules.** Use the global configuration.
+Source: `configure_app_logging()` in `src/syntara/core/logging/logging.py`. Ruff TID251 bans `structlog.configure` elsewhere.
 
 ## Log Levels
 
@@ -327,7 +320,6 @@ Use pytest's `caplog` fixture:
 ```python
 import logging
 
-
 def test_execution_logging(caplog):
     """Test that execution start logs correctly."""
     caplog.set_level(logging.INFO)
@@ -354,7 +346,6 @@ def test_debug_logging_disabled_by_default(caplog):
     logger.debug("This should not appear", context="test")
 
     assert "This should not appear" not in caplog.text
-
 
 def test_debug_logging_enabled_at_debug_level(caplog):
     """Test that debug logs appear at DEBUG level."""
@@ -399,7 +390,6 @@ import structlog
 from syntara.my_domain.models import MyEntity
 
 logger = structlog.stdlib.get_logger(__name__)
-
 
 class MyService:
     async def create_entity(self, name: str) -> MyEntity:
@@ -532,50 +522,9 @@ Violations of these standards will be flagged in code review and must be correct
 
 ## Output Formats
 
-Syntara supports two log output formats, controlled by `APP_LOG_OUTPUT_FORMAT`:
-
-### Text Mode (`text`)
-
-Human-readable console output via structlog's `ConsoleRenderer`. Used in local development.
-
-### JSON Mode (`json`)
-
-Machine-parsable JSON via `SyntaraLogRecordRenderer` (extends `JSONRenderer`). Used in production.
-
-The custom renderer recursively converts non-JSON-serializable objects to strings via `__repr__()`. This prevents serialization failures from crashing the logging pipeline:
-
-```python
-class SyntaraLogRecordRenderer(JSONRenderer):
-    def _make_serializable(self, obj: object) -> object:
-        # Primitives pass through
-        # Dicts and lists are recursed
-        # Everything else: try json.dumps(), fall back to repr()
-        try:
-            json.dumps(obj)
-            return obj
-        except (TypeError, ValueError):
-            return repr(obj)
-```
-
-### Shared Processor Pipeline
-
-Both modes share the same processor chain (configured in `build_syntara_shared_formatters()`):
-
-1. `merge_contextvars` — merge thread-local context
-2. `add_log_level` — inject log level
-3. `ExtraAdder` — include extra fields
-4. `TimeStamper(fmt="iso")` — ISO 8601 timestamps
-5. `format_exc_info` — format exception tracebacks
+Source: `src/syntara/core/logging/logging.py` (`text` and `json` renderers share one processor pipeline).
 
 ## Tooling vs Convention
-
-**Enforced by tooling:**
-
-- structlog configuration via `configure_structlog()` (centralized, called at startup)
-- Log level filtering (Python logging infrastructure)
-- `make lint` catches f-string usage in log calls (Ruff G004 rule)
-- `make lint` bans `logging.getLogger` outside logging setup modules (Ruff TID251), so module loggers come from `structlog.stdlib.get_logger(__name__)`
-- `SyntaraLogRecordRenderer` prevents JSON serialization failures via `__repr__` fallback
 
 **Convention only:**
 
@@ -586,12 +535,6 @@ Both modes share the same processor chain (configured in `build_syntara_shared_f
 - Output format selection (text vs json) per environment
 
 ## Reference
-
-| File | Purpose |
-|---|---|
-| `src/syntara/core/logging/logging.py` | Central structlog configuration (`configure_structlog()`), `SyntaraLogRecordRenderer` |
-| `src/syntara/__init__.py` | Application startup logging init |
-| `tests/conftest.py` | Test logging setup |
 
 **External:**
 

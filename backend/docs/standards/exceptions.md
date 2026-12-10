@@ -4,38 +4,7 @@ This document defines the naming conventions and structural patterns for excepti
 
 ## Exception Hierarchy
 
-All domain exceptions inherit from `SyntaraError`:
-
-```
-SyntaraError(Exception)
-├── ApprovalError
-│   ├── ApprovalNotFoundError
-│   ├── ApprovalAlreadyDecidedError
-│   └── ApprovalAlreadyRequestedError
-├── FileError
-│   ├── FileValidationError
-│   ├── FileSizeExceededError
-│   ├── FileNotReadableError
-│   └── DocumentConversionError
-│       ├── UnsupportedFormatError
-│       └── ConversionFailureError
-├── ToolManagerError
-│   ├── ToolNotFoundError
-│   ├── ProviderNotFoundError
-│   ├── ProviderNameConflictError
-│   ├── ToolRefreshError
-│   └── ToolBulkUpdateValidationError
-├── WorkflowError
-│   ├── WorkflowNotFoundError
-│   ├── WorkflowNameConflictError
-│   ├── WorkflowDisabledError
-│   ├── WorkflowVersionNotFoundError
-│   └── ExecutionNotFoundError
-├── AgentOrchestratorError
-│   ├── LLMConfigurationError
-│   └── TemporalUnavailableError
-└── SafeValueError(ValueError, SyntaraError)
-```
+Source: `src/syntara/core/exceptions.py`.
 
 ## Naming Conventions
 
@@ -148,67 +117,11 @@ app.add_exception_handler(RPCError, temporal_rpc_error_handler)
 
 ## Error Handler Implementation
 
-Handlers convert domain exceptions to RFC 9457 responses:
-
-```python
-def approval_not_found_handler(request: Request, exc: "ApprovalNotFoundError") -> JSONResponse:
-    """Handle ApprovalNotFoundError with RFC 9457 format.
-
-    Args:
-        request: FastAPI request object.
-        exc: The exception instance.
-
-    Returns:
-        JSONResponse with RFC 9457 Problem Details format.
-    """
-    logger.error("Approval request not found", exc_info=exc)
-    return create_problem_details_response(
-        status_code=status.HTTP_404_NOT_FOUND,
-        problem_type=PROBLEM_TYPES["resource_not_found"],
-        title="Approval Request Not Found",
-        detail=exc.message,
-        code="APPROVAL_NOT_FOUND",
-        retryable=False,
-        instance=str(request.url),
-    )
-```
-
-### create_problem_details_response Signature
-
-```python
-def create_problem_details_response(
-    status_code: int,
-    problem_type: str,
-    title: str,
-    detail: str,
-    code: str,
-    *,
-    retryable: bool = False,
-    instance: str | None = None,
-) -> JSONResponse:
-```
+Source: `src/syntara/core/error_handlers.py` (`create_problem_details_response`).
 
 ## PROBLEM_TYPES Registry
 
-Defined in `syntara.core.error_handlers`:
-
-```python
-PROBLEM_TYPES = {
-    "unauthorized": "https://api.example.com/errors/unauthorized",
-    "forbidden": "https://api.example.com/errors/forbidden",
-    "resource_not_found": "https://api.example.com/errors/resource-not-found",
-    "name_conflict": "https://api.example.com/errors/name-conflict",
-    "resource_conflict": "https://api.example.com/errors/resource-conflict",
-    "validation_error": "https://api.example.com/errors/validation-error",
-    "integrity_constraint": "https://api.example.com/errors/integrity-constraint",
-    "service_unavailable": "https://api.example.com/errors/service-unavailable",
-    "resource_disabled": "https://api.example.com/errors/resource-disabled",
-    "provider_error": "https://api.example.com/errors/provider-error",
-    "internal_error": "https://api.example.com/errors/internal-error",
-}
-```
-
-Keys use `snake_case`. URI values use `kebab-case`. Add new entries when existing types do not cover a new error category.
+Source: `src/syntara/core/error_handlers.py`. Keys use `snake_case`, URI values `kebab-case`; add an entry only when no existing type covers the error category.
 
 ## HTTP Status Code Mapping
 
@@ -223,21 +136,7 @@ Keys use `snake_case`. URI values use `kebab-case`. Add new entries when existin
 
 ## File Organization
 
-Each domain module contains:
-
-```
-src/syntara/{domain}/
-├── exceptions.py       # Domain base + specific exceptions
-└── error_handlers.py   # Handler functions + logger
-```
-
-Core infrastructure:
-
-| File | Purpose |
-|---|---|
-| `src/syntara/core/exceptions.py` | `SyntaraError` base class, `SafeValueError` |
-| `src/syntara/core/exception_registry.py` | `@fastapi_exception` decorator, `register_exceptions()` |
-| `src/syntara/core/error_handlers.py` | `PROBLEM_TYPES` dict, `create_problem_details_response()`, framework-level handlers |
+Source: `src/syntara/core/exceptions.py`, `error_handlers.py`, `exception_registry.py`; domain exceptions live in `src/syntara/{domain}/exceptions.py`.
 
 ## Adding Exceptions for a New Domain
 
@@ -249,10 +148,8 @@ from syntara.core.exception_registry import fastapi_exception
 from syntara.core.exceptions import SyntaraError
 from syntara.must_gather.error_handlers import must_gather_not_found_handler
 
-
 class MustGatherError(SyntaraError):
     """Base exception for must-gather operations."""
-
 
 @fastapi_exception(handler=must_gather_not_found_handler)
 class MustGatherNotFoundError(MustGatherError):
@@ -281,7 +178,6 @@ if TYPE_CHECKING:
     from fastapi import Request
 
 logger = structlog.stdlib.get_logger(__name__)
-
 
 def must_gather_not_found_handler(
     request: Request, exc: "MustGatherNotFoundError",
@@ -328,19 +224,7 @@ Transient errors (network failures, timeouts, rate limits) use retry logic with 
 
 ### `is_retryable_error(error)`
 
-Classifies exceptions as retryable or non-retryable:
-
-**Retryable (will trigger retry with backoff):**
-- `openai.APIConnectionError`, `openai.APITimeoutError`, `openai.RateLimitError`
-- `openai.APIStatusError` with 5xx status
-- `httpx.HTTPStatusError` with 500, 502, 503, 504, 429
-- `httpx.TimeoutException`, `httpx.ConnectTimeout`, `httpx.ReadTimeout`, `httpx.ConnectError`
-- `asyncio.TimeoutError`
-
-**Non-retryable (fail immediately):**
-- `openai.AuthenticationError` (401), `openai.BadRequestError` (400)
-- `openai.APIStatusError` with 4xx status (except 429)
-- `ValueError`, `KeyError`, `AttributeError` (programming errors)
+Source: `src/syntara/core/utils/retry.py`. Transient failures (timeouts, connection errors, 429 and 5xx) retry; auth, other 4xx and programming errors fail immediately.
 
 ### `@retry_with_backoff` Decorator
 
@@ -358,13 +242,6 @@ Backoff formula: `initial * (growth_factor ** attempt)`, capped at `max_backoff`
 
 ## Tooling vs Convention
 
-**Enforced by tooling:**
-
-- `register_exceptions(app)` scans and registers all `@fastapi_exception` decorated classes
-- RFC 9457 response format enforced by `create_problem_details_response()`
-- Pydantic validation errors are caught globally (built into FastAPI)
-- `is_retryable_error()` classifies exceptions for retry decisions
-
 **Convention only:**
 
 - Exception naming (`{Resource}{Condition}Error`)
@@ -378,9 +255,6 @@ Backoff formula: `initial * (growth_factor ** attempt)`, capped at `max_backoff`
 
 | File | Purpose |
 |---|---|
-| `src/syntara/core/exceptions.py` | `SyntaraError` base, `SafeValueError` |
-| `src/syntara/core/exception_registry.py` | Decorator and registration |
-| `src/syntara/core/error_handlers.py` | `PROBLEM_TYPES`, `create_problem_details_response()` |
 | `docs/error-handling-strategy.md` | Architectural strategy and principles |
 
 Generated By: Claude Code (Claude Opus 4.6)

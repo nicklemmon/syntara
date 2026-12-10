@@ -11,55 +11,7 @@ Both systems follow the fire-and-forget principle: observability code MUST NEVER
 
 ## System Architecture
 
-### Metrics System (Prometheus)
-
-**Purpose:** Monitor system performance, resource utilization, and operational health.
-
-**Location:** `src/syntara/metrics/`
-
-**Endpoint:** `/metrics` (OpenMetrics/Prometheus format)
-
-**Components:**
-- `MetricsRecorder` - Central recording API
-- `MetricsStore` - In-memory retention (configurable, default 24h)
-- `OrchestratorPrometheusMetrics` - Prometheus instrument registry
-- `MetricsMiddleware` - ASGI middleware for HTTP request metrics
-
-**Metrics tracked:**
-- Request latency and throughput
-- HTTP error rates (classified by type: timeout, rate_limit, validation, internal)
-- LLM call duration, token usage (input/output), Time-To-First-Token (TTFT)
-- Workflow execution duration, completion rate
-- Activity execution success rate
-- Database query response time, connection pool utilization
-- Tool execution duration and success rate
-
-### Telemetry System (Segment.com)
-
-**Purpose:** Capture product usage patterns for data-driven product improvement.
-
-**Location:** `src/syntara/telemetry/`
-
-**Components:**
-- `AuditEventDispatcher` - Routes domain events to registered handlers (shared with audit system)
-- `AuditEventHandler[T]` - Base class for telemetry handlers (side-effect-only, return `None`)
-- `TelemetryClientRegistry` - Singleton registry managing Segment client lifecycle
-- `TelemetryMiddleware` - ASGI middleware for API call telemetry
-- Domain events - Lightweight dataclasses dispatched from business logic
-- Telemetry handlers - Located in `src/syntara/telemetry/handlers/`, auto-discovered at startup
-
-**Events collected:**
-- Workflow execution (start, completion with status/duration/error, `workflow_id`, `mode`, `workflow_version`, `used_published`, `is_retry`). On `workflow_execution_completed`, engine-level timeouts set `error_type="WorkflowTimedOut"` rather than the generic `ActivityExecutionError` used for other failures, so `timeout_count` is derivable from the completion event alone.
-- Activity execution (type, status, duration, error type, `workflow_id`, `mode`)
-- Workflow version operations (created, restored, published, unpublished, exported; save/publish carry `user_id_hash`, publish carries `published_version_id`)
-- API calls (endpoint, method, status, response time, payload size)
-
-**Configuration:**
-- `APP_SEGMENT_WRITE_KEY` - Segment.com write key
-- `APP_SEGMENT_ENDPOINT` - Segment.com endpoint URL
-- `APP_ENTITLEMENT_ID` - Optional entitlement identifier (included in all events)
-
-**Privacy:** No PII collected. No credentials collected.
+Source: `src/syntara/metrics/` (Prometheus) and `src/syntara/telemetry/` (Segment events and handlers).
 
 ## When to Use Which System
 
@@ -341,84 +293,7 @@ Prometheus labels create a combinatorial explosion of time series:
 
 ## Middleware Patterns
 
-### HTTP Metrics Middleware
-
-`MetricsMiddleware` is applied globally in `src/syntara/api/main.py`:
-
-```python
-from syntara.metrics.middleware import MetricsMiddleware
-
-app.add_middleware(MetricsMiddleware, recorder=metrics_recorder)
-```
-
-**Automatic metrics:**
-- Request duration with endpoint template, method, status, and **interface** (`api` or `ui`)
-- Error classification (timeout, rate_limit, validation, internal) with interface label
-- Request ID validation and `X-Request-Id` header echo
-
-**Excluded paths:**
-- `/metrics` (avoid self-instrumentation loops)
-- `/healthz/live`, `/healthz/ready` (high-volume, low-signal)
-
-### Interface Tagging (API vs UI)
-
-Every HTTP request is classified as originating from the **UI** or an **external API consumer** (CLI, CI/CD pipeline, script, MCP client). The detected value is stored in the `interface` label on `REQUEST_DURATION` and `ERROR` metrics, and propagated via a request-scoped `ContextVar` for downstream instrumentation.
-
-**Detection** (`src/syntara/metrics/interface_tag.py`):
-
-| Condition | Classification |
-|---|---|
-| `X-Orchestrator-Client: ui` header present (case-insensitive) | `ui` |
-| Header absent, empty, or any other value | `api` |
-
-**UI clients** send the header automatically:
-
-- Typed `openapi-fetch` clients in `syntara-ui` use `interfaceTagMiddleware` (sets `X-Orchestrator-Client: ui` on every request).
-- Pre-auth raw `fetch` call sites (login, CSRF, providers) use `orchestratorUiClientHeaders()` from `utils/orchestratorClientHeader.ts`.
-
-**External API consumers** should **omit** the header (default is `api`). Do not send `X-Orchestrator-Client: ui` unless the client is the Syntara UI.
-
-**Reading the interface downstream:**
-
-```python
-from syntara.metrics.interface_tag import interface_context_var
-
-interface = interface_context_var.get()  # "api" or "ui"
-```
-
-`MetricsMiddleware` sets this `ContextVar` at the start of each request, before routing and handler execution. Any middleware or instrumentation running inside the same async context can read it without explicit parameter passing.
-
-**Label cardinality:** The `interface` label has exactly two values (`api`, `ui`), so it adds no cardinality risk.
-
-### Custom Middleware
-
-For component-specific telemetry, dispatch domain events through the audit framework:
-
-```python
-from syntara.audit.dispatcher import AuditEventDispatcher
-
-class MyFeatureMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-
-        feature_id = extract_feature_id(scope)
-
-        try:
-            await self.app(scope, receive, send)
-            AuditEventDispatcher.dispatch(
-                MyFeatureEvent(feature_id=feature_id, action="completed")
-            )
-        except Exception:
-            AuditEventDispatcher.dispatch(
-                MyFeatureEvent(feature_id=feature_id, action="failed")
-            )
-            raise
-```
+Source: `src/syntara/api/main.py`, `src/syntara/metrics/interface_tag.py`. External API consumers omit `X-Orchestrator-Client`; only the Syntara UI sends `ui`.
 
 ## Testing Observability Code
 
@@ -559,15 +434,6 @@ When adding a new component:
 
 ## Tooling vs Convention
 
-**Enforced by tooling:**
-
-- `MetricsMiddleware` automatically instruments all HTTP endpoints (except `/metrics`, `/healthz/*`)
-- `TelemetryMiddleware` automatically captures API call telemetry
-- `AuditEventDispatcher` enforces fire-and-forget (never raises, logs failures)
-- `discover_handlers()` auto-discovers and registers handlers at startup
-- Prometheus client validates metric names and label combinations at registration time
-- Pydantic validates telemetry event models
-
 **Convention only:**
 
 - Fire-and-forget pattern (catch-and-log in observability code)
@@ -576,22 +442,5 @@ When adding a new component:
 - Privacy rules (no PII, no credentials)
 - Request ID propagation via structured logging
 - Choosing metrics vs telemetry for a given use case
-
-## Reference
-
-| File | Purpose |
-|---|---|
-| `src/syntara/metrics/recorder.py` | `MetricsRecorder` central recording API |
-| `src/syntara/metrics/types.py` | `MetricType` enum, `COMPONENT_LABELS` |
-| `src/syntara/metrics/middleware.py` | `MetricsMiddleware` ASGI middleware |
-| `src/syntara/metrics/interface_tag.py` | API-vs-UI interface detection and `interface_context_var` |
-| `src/syntara/metrics/instrumentation.py` | `record_llm_call`, `LLMStreamTracker` |
-| `src/syntara/audit/dispatcher.py` | `AuditEventDispatcher` event routing |
-| `src/syntara/audit/handler.py` | `AuditEventHandler[T]` base class |
-| `src/syntara/audit/discovery.py` | Auto-discovery of handler classes |
-| `src/syntara/telemetry/handlers/` | Telemetry handlers (side-effect-only) |
-| `src/syntara/telemetry/events/` | Telemetry event models (Segment payloads) |
-| `tests/unit/metrics/` | Metrics test suite |
-| `tests/unit/telemetry/` | Telemetry test suite |
 
 Generated By: Claude Code (Claude Opus 4.6)

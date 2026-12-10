@@ -4,91 +4,7 @@ This document defines the testing conventions for the Syntara project. These sta
 
 ## Directory Structure
 
-All tests reside under `tests/` and are organized by test type:
-
-```
-tests/
-├── __init__.py
-├── cli/                 # CLI tests (orchestrator-cli package)
-│   ├── test_spec.py
-│   └── test_generated_client_lazy_imports.py
-├── e2e/                 # End-to-end tests (full stack required)
-│   ├── approvals/
-│   ├── auth/
-│   ├── authz/
-│   ├── credentials/
-│   ├── integrations/
-│   ├── service_accounts/
-│   ├── settings/
-│   ├── tool_manager/
-│   └── workflows/
-├── helpers/             # Test helper utilities
-├── integration/         # Integration tests (database, services)
-│   ├── admin/
-│   ├── agent_orchestrator/  # Includes context_manager/, services/, token_manager/, tool_manager/
-│   ├── api/             # API endpoint tests
-│   ├── approvals/       # Approvals tests (contract tests for API endpoints)
-│   ├── audit/           # Includes retention/
-│   ├── authz/           # Authorization tests
-│   ├── core/            # Includes auth/, cache/, database/, websocket/, workers/
-│   ├── credentials/     # Credentials tests
-│   ├── files/           # Includes document_conversion/
-│   ├── integrations/    # Integration tests
-│   ├── invocations/     # Invocation tests (includes contract tests)
-│   ├── metrics/         # Metrics tests
-│   ├── projects/        # Projects tests
-│   ├── settings/        # Settings tests
-│   ├── telemetry/       # Telemetry tests (includes contract tests)
-│   ├── tool_manager/    # Tool manager tests
-│   ├── users/           # User management tests
-│   ├── websocket/       # WebSocket tests
-│   └── workflows/       # Includes examples/, fixtures/, services/, workflow_engine/
-└── unit/                # Unit tests (isolated, no external deps)
-    ├── aap/                 # Includes models/, services/
-    ├── admin/
-    ├── agent_orchestrator/  # Includes agents/, audit/, clients/, context_manager/, executor/, models/, services/, token_manager/, tool_manager/, utils/, ws/
-    ├── orchestrator_admin/
-    ├── api/                 # Includes v1/
-    ├── approvals/           # Includes clients/, models/
-    ├── audit/               # Includes events/, export/, models/, outbox/, retention/, services/
-    ├── auth/
-    ├── authz/               # Includes audit/, services/
-    ├── core/                # Includes auth/, cache/, config/, database/, lib/, logging/, models/, router/, services/, utils/, websocket/, workers/
-    ├── credentials/         # Includes audit/, cli/, lib/, services/
-    ├── files/               # Includes audit/, document_conversion/, models/, retrievers/, validators/
-    ├── identity_providers/  # Includes audit/, models/, services/
-    ├── integrations/        # Includes models/, services/
-    ├── invocations/         # Includes audit/, models/, services/
-    ├── metrics/
-    ├── projects/            # Includes services/
-    ├── schemas/
-    ├── service_accounts/
-    ├── settings/            # Includes audit/, cache/, models/, services/
-    ├── telemetry/           # Includes events/, handlers/
-    ├── tool_manager/        # Includes audit/, lib/, models/, services/
-    ├── users/               # Includes models/, services/
-    └── workflows/           # Includes activities/, audit/, clients/, models/, services/, signals/, utils/, validators/, workflow_engine/, ws/
-```
-
-**Organization Rules:**
-
-- Test directory structure mirrors `src/syntara/` hierarchy within each test category
-  - Example: `tests/unit/agent_orchestrator/` maps to `src/syntara/agent_orchestrator/`
-- Domain-specific conftest files provide domain-specific fixtures at appropriate hierarchy levels
-- Sample test files (PDFs, images, documents) live in `tests/fixtures/files/` and are accessed via `get_fixtures_dir()` from `tests.fixtures.files`
-- Shared unit/integration fixtures live in `tests/fixtures/` (settings, files, encryption, tls, temporal helpers)
-- Integration-only factory helpers (e.g. `WorkflowFactory`, `ApprovalsFactory`) live in `tests/integration/helpers/`
-- Unit-only fixtures and mocks (e.g. `MockMCPProvider`) live in `tests/unit/fixtures/`
-- Reusable test utilities go in `tests/helpers/`
-
-The workflow runtime extraction is being completed incrementally. Until the
-remaining test modules are relocated, tests under
-`tests/unit/workflows/workflow_engine/` and
-`tests/integration/workflows/workflow_engine/` mirror
-`src/syntara/workflow_runtime/` rather than a source directory with the same
-name. New runtime tests should use `tests/unit/workflow_runtime/` or
-`tests/integration/workflow_runtime/`; existing legacy paths remain supported
-to avoid a large, unrelated test-only move in this refactoring.
+`tests/unit/`, `tests/integration/` and `tests/e2e/` mirror `src/syntara/`, except that `src/syntara/workflow_runtime/` tests live under `tests/{unit,integration}/workflows/workflow_engine/`.
 
 ## File Naming
 
@@ -170,11 +86,7 @@ async def test_get_workflows_empty_list(base_client: AsyncClient) -> None:
 
 **Scope:** Verify API contracts (request/response schemas, status codes, error formats).
 
-**Location:** Contract tests are now integrated into domain directories within `tests/integration/`:
-- `tests/integration/approvals/` - Approval API contract tests
-- `tests/integration/invocations/` - Invocation API contract tests  
-- `tests/integration/telemetry/` - Telemetry API contract tests
-- `tests/integration/workflows/` - Workflow API contract tests
+**Location:** the domain's directory under `tests/integration/`.
 
 **Characteristics:**
 - Tests API shape, not business logic
@@ -243,61 +155,7 @@ class TestWorkflows:
 
 ## conftest.py Hierarchy
 
-The project uses a two-level conftest structure. Base fixtures come from the `orchestrator-test-sdk` plugin (installed as a `pytest11` entry point) — no root `tests/conftest.py` is needed.
-
-**`orchestrator-test-sdk` plugin (registered via `pytest_plugins` in `plugin.py`):**
-- Session-scoped database engine and Redis cache (testcontainers)
-- Temporal test environment and worker fixtures
-- FastAPI test clients (`base_client`, `auth_client`, `jwt_client`, `session_app`)
-- Model factories: users, workflows, groups, tools, credentials, executions
-- Mock fixtures: `mock_openrouter_llm`, `mock_websocket`
-- Pytest hooks: lock file cleanup, `worker_id`
-- E2E helpers: `ExecutionsFactory`, `create_minimal_workflow_definition`, `ExampleMCPServer`
-
-**Local shared fixtures (`tests/fixtures/`)** — import directly, no plugin needed:
-- `settings.py` — `FakeSettingsCache`, `override_settings`, `override_runtime_settings`, `fast_retry_settings`
-- `files.py` — `generate_large_file`, `get_fixtures_dir` (sample files in `tests/fixtures/files/`)
-- `encryption.py` — `OLD_KEY`, `NEW_KEY`, `WRONG_KEY`, `ZEROS_KEY` constants
-- `tls.py` — `generate_self_signed_cert`, `generate_server_cert`, `generate_crl`
-- `temporal.py` — `CompleteAsyncError` alias
-
-**Integration-only factory helpers (`tests/integration/helpers/`):**
-- `workflow.py` — `WorkflowFactory`, `ActivitiesFactory` (DB-backed creation)
-- `approval.py` — `ApprovalsFactory` (DB-backed approval creation)
-
-**Unit-only fixtures (`tests/unit/fixtures/`):**
-- `approval.py` — `create_test_approval_request`, `create_approved_approval_request`
-- `mock_mcp_provider.py` — `MockMCPProvider`
-
-**Test-type conftest files:**
-- `tests/integration/conftest.py` — template-based DB isolation (PostgreSQL `TEMPLATE` restore per test), authz evaluator mock, moto S3 mock, `test_project_id`
-- `tests/unit/conftest.py` — authz cache reset, encryption key env var, resource-actions registry init
-
-**Domain-level conftest files:**
-- Provide domain-specific fixtures (e.g., TLS bypass, seeded authz data, credential types)
-- Override SDK fixtures where integration semantics differ (e.g., `test_db_session` uses real commits in integration, rollback in unit)
-- Keep fixtures close to tests that use them
-
-**Fixture Scoping Rules:**
-
-- **Session scope:** Expensive resources shared across all tests
-  - Database engine (`test_db_engine`)
-  - Temporal environment (`temporal_env`)
-  - Redis container
-- **Function scope:** Test isolation (default)
-  - Database sessions (`test_db_session`)
-  - Test clients (`base_client`, `authenticated_client`)
-  - Test data (users, workflows, tools)
-- **Module scope:** Rare, use only when necessary for performance
-
-**Fixture Location Guidelines:**
-
-1. If used by e2e tests (and possibly integration) → `orchestrator-test-sdk` plugin
-2. If shared between unit and integration tests → `tests/fixtures/` module (import directly)
-3. If only needed by integration tests as a factory helper → `tests/integration/helpers/`
-4. If only needed by unit tests → `tests/unit/fixtures/`
-5. If specific to a domain (workflows, agents, tools) → domain conftest
-6. If used in one test file → define in that file
+Source: `tests/conftest.py`, `tests/integration/conftest.py`, `tests/fixtures/`. Put a fixture in the narrowest conftest that all its users share.
 
 ## Pytest Markers
 
@@ -577,16 +435,6 @@ async def test_logs_warning(self, mock_emit: Mock) -> None:
 
 ## Tooling Enforcement vs Convention
 
-**Enforced by Tooling:**
-
-- Test file discovery (`test_*.py` only)
-- Strict markers (undefined markers fail)
-- Strict config (invalid config fails)
-- Coverage threshold (80% required, fails under)
-- Async mode (auto-detected)
-- Parallel execution (xdist)
-- Linter rules (S101, ANN001, etc. ignored for tests)
-
 **Convention Only:**
 
 - Directory organization (mirrors src structure)
@@ -611,78 +459,20 @@ The following lint rules are relaxed for test code (`tests/**/*.py` and `test-sd
 
 ## Make Targets
 
-**Primary Test Commands:**
-
-```bash
-make test              # Unit tests only (default)
-make test-unit         # Explicit unit tests
-make test-integration  # Integration tests (excludes MCP)
-make test-e2e-mcp      # MCP E2E tests (auto-starts services)
-make test-all          # All tests with coverage (excludes e2e)
-make test-e2e          # End-to-end tests (auto-starts services)
-make test-coverage     # Coverage report (XML + terminal)
-make test-fast         # Fail-fast mode with short traceback
-```
-
-**Test Execution Pattern:**
-
-All test commands (except e2e) use the `run-tests` make function:
-1. Detect container runtime (Podman preferred, Docker fallback)
-2. Set environment variables (DOCKER_HOST, TESTCONTAINERS_RYUK_DISABLED, etc.)
-3. Run `uv run pytest` with specified arguments
-4. Parallel execution via `-n auto` (when appropriate)
+Run `make help` for the test targets.
 
 ## Coverage Requirements
 
-**Configuration (`pyproject.toml`):**
-- Minimum coverage: 80% (`fail_under = 80`)
-- Source: `src/`
-- Omit: `*/tests/*`, `*/__init__.py`, `tools/*`, `src/api_client/*`, `src/cli/*`
+CI fails under the `fail_under` threshold in `[tool.coverage]` in `pyproject.toml`, which also lists the omitted paths.
 
 **Known Inconsistency:**
 - Constitution specifies 90% coverage
 - `pyproject.toml` enforces 80%
 - This discrepancy is documented in `questions.md`
 
-**Excluded Lines:**
-- `pragma: no cover`
-- `def __repr__`
-- Debug-only code
-- Abstract methods
-- NotImplementedError
-- Main blocks
-
 ### Coverage Reporting by Test Layer
 
-The project supports separate coverage reporting for each test layer:
-
-**Make Targets:**
-
-```bash
-# Combined coverage (all tests except e2e)
-make test-coverage         # XML report (for CI)
-make test-coverage-report  # HTML report → htmlcov/
-
-# Per-layer coverage reports
-make test-unit-coverage        # Unit tests → htmlcov-unit/
-make test-cli-coverage         # CLI tests → htmlcov-cli/
-make test-integration-coverage # Integration → htmlcov-integration/
-```
-
-**Use Cases:**
-
-- **Development**: Use layer-specific coverage to focus on the tests you're writing
-- **Code Review**: Check coverage impact of new unit tests vs integration tests
-- **CI/CD**: Use `make test-coverage` for combined XML report
-- **Investigation**: Compare coverage across layers to identify testing gaps
-
-**Coverage Report Directories:**
-
-All HTML coverage reports are gitignored via the `htmlcov-*/` pattern:
-- `htmlcov/` - Combined coverage from all test layers
-- `htmlcov-unit/` - Unit test coverage only
-- `htmlcov-cli/` - CLI test coverage only
-- `htmlcov-integration/` - Integration test coverage only
+Per-layer targets (`make test-unit-coverage`, `make test-integration-coverage`, …) are listed by `make help`; use them to see which layer covers a change.
 
 ## Adding Tests for a New Domain
 

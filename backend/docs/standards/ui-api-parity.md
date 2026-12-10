@@ -146,14 +146,4 @@ The scheduled workflow auto-closes drift issues when the drift is resolved.
 
 ## Key File Locations
 
-| What | Path |
-|------|------|
-| Typed API clients | `frontend/packages/syntara-ui/src/client.tsx`, `frontend/packages/syntara-ui/src/routes/access/accessClient.ts` |
-| ESLint rule (no raw HTTP) | `frontend/packages/syntara-ui/eslint-plugin-syntara/rules/no-raw-http-calls.js` |
-| Generated contracts | `frontend/packages/syntara-contracts/src/*.ts` |
-| Contract generation scripts | `frontend/packages/syntara-contracts/package.json` (`gen:local:*`) |
-| Backend domain sub-specs | `backend/src/syntara/schemas/` (see `gen:local:*` for paths) |
-| Bundled spec (generated) | `backend/src/syntara/schemas/openapi.yaml` |
-| Contract regeneration check | `backend/scripts/openapi/check-contract-regeneration.py` |
-| Breaking changes check | `backend/scripts/openapi/check-breaking-changes.py` |
-| Drift detection workflow | `.github/workflows/check-contract-drift.yml` |
+Source: `backend/src/syntara/schemas/`, `backend/scripts/openapi/`.

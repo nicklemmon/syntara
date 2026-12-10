@@ -4,27 +4,7 @@ This document defines the service layer patterns for the Syntara project — how
 
 ## BaseService
 
-All services MUST inherit from `BaseService` in `src/syntara/core/services/base.py`. This ensures consistent filtering, sorting, pagination, and label handling across the system.
-
-```python
-from syntara.core.services.base import BaseService
-
-class WorkflowService(BaseService):
-    def __init__(self, db: AsyncSession, current_user: User) -> None:
-        super().__init__(db=db, current_user=current_user, model=Workflow)
-```
-
-### `list_resources()` — Unified Pagination
-
-`BaseService.list_resources()` is the **only** way to handle list queries. It provides:
-
-- Cursor-based keyset pagination (N+1 fetch pattern)
-- Filter parsing and application
-- Sort parsing with stable ordering (tiebreak on `id`)
-- Label filtering via JSONB operators
-- Optional total count
-
-All services use this method for collection endpoints. Do not implement custom pagination.
+Source: `src/syntara/core/services/base.py`. Services inherit `BaseService` and use `list_resources()` for collection endpoints instead of custom pagination.
 
 ## Extension Protocols
 
@@ -93,37 +73,7 @@ This pattern centralizes service creation and ensures every endpoint gets a fres
 
 ## Application Lifecycle
 
-### Lifespan Context Manager
-
-Application startup and shutdown are managed via an `@asynccontextmanager` lifespan in `src/syntara/api/main.py`:
-
-**Startup (before yield):**
-1. Router auto-discovery and registration
-2. WebSocket router registration
-3. Telemetry initialization
-4. WebSocket health monitoring start
-5. Periodic workers start (`PeriodicCollector`, `CompletionPoller`, `MetricsCleanupWorker`)
-
-**Shutdown (finally block):**
-1. Stop periodic workers
-2. Flush telemetry
-3. Stop WebSocket monitoring
-4. Dispose database engine (`engine.dispose()`)
-5. Clean up lock files
-
-### Middleware Stack
-
-Middleware registration order and execution order are **reversed** in FastAPI (last registered = outermost = executes first).
-
-**Registration order** (as written in `main.py`):
-1. `CORSMiddleware`
-2. `MetricsMiddleware` (Prometheus)
-3. `AuditMiddleware` (audit events + Segment telemetry via dispatcher)
-
-**Execution order** (at runtime):
-1. `AuditMiddleware` — outermost, emits audit events (including `api_call` telemetry via `APICallTelemetryHandler`)
-2. `MetricsMiddleware` — measures request duration, records Prometheus metrics
-3. `CORSMiddleware` — handles CORS headers
+Source: the lifespan and middleware stack in `src/syntara/api/main.py`.
 
 ## Periodic Workers
 
@@ -159,20 +109,9 @@ Set `coordinate=False` for tasks that must run in every process (e.g., per-proce
 
 ### Active Workers
 
-| Worker | Location | Interval | Coordinate | Purpose |
-|---|---|---|---|---|
-| `PeriodicCollector` | `src/syntara/telemetry/periodic_collector.py` | configurable | yes | Flush telemetry events to Segment |
-| `CompletionPoller` | `src/syntara/metrics/completion_poller.py` | configurable | yes | Poll for workflow completion status |
-| `MetricsCleanupWorker` | `src/syntara/metrics/cleanup.py` | configurable | yes | Clean up old metrics records |
+Find current workers with `grep -rn "PeriodicWorker(" src/syntara`.
 
 ## Tooling vs Convention
-
-**Enforced by tooling:**
-
-- `BaseService.list_resources()` handles all filtering/sorting/pagination logic
-- `@runtime_checkable` Protocol validation at runtime for extension mixins
-- `PeriodicWorker` advisory lock coordination prevents duplicate execution
-- FastAPI `Depends()` manages service lifecycle per request
 
 **Convention only:**
 
@@ -181,15 +120,3 @@ Set `coordinate=False` for tasks that must run in every process (e.g., per-proce
 - Extension mixin usage (EnrichQuery, ConvertResource, PostProcessing)
 - Middleware registration order
 - Worker lifecycle (start in lifespan entry, stop in finally)
-
-## Reference
-
-| File | Purpose |
-|---|---|
-| `src/syntara/core/services/base.py` | `BaseService` with `list_resources()` |
-| `src/syntara/core/services/extensions.py` | Protocol mixins and default implementations |
-| `src/syntara/core/workers/periodic.py` | `PeriodicWorker` base class |
-| `src/syntara/api/main.py` | Lifespan context manager, middleware stack |
-| `src/syntara/telemetry/periodic_collector.py` | Telemetry flush worker |
-| `src/syntara/metrics/completion_poller.py` | Completion polling worker |
-| `src/syntara/metrics/cleanup.py` | Metrics cleanup worker |

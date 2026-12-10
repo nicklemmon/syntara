@@ -6,51 +6,15 @@ This document defines database patterns for the Syntara project. PostgreSQL is t
 
 ### Engine Configuration
 
-Database connections are managed via SQLAlchemy async engine in `src/syntara/core/database/session.py`:
-
-```python
-engine = create_async_engine(
-    settings.database_url,
-    echo=False,
-    pool_size=settings.db_pool_size,        # Default: 10 persistent connections
-    max_overflow=settings.db_max_overflow,   # Default: 20 extra temporary connections
-    pool_timeout=settings.db_pool_timeout_seconds,  # Default: 30s wait for connection
-    pool_pre_ping=True,                     # Verify connection before use
-    pool_recycle=3600,                      # Recycle after 1 hour (prevents stale connections)
-)
-```
-
-All pool parameters except `pool_pre_ping` and `pool_recycle` are configurable via `DatabaseSettings` in `src/syntara/core/config/base.py`.
+Source: `src/syntara/core/database/session.py`, `DatabaseSettings` in `src/syntara/core/config/base.py`.
 
 ### PostgreSQL Server `max_connections`
 
-The default PostgreSQL `max_connections=100` is insufficient for production deployments. Each backend or worker replica can open up to `pool_size + max_overflow` connections (default: 30), and the Temporal server maintains its own connection pool (~30 connections). The total across all replicas exceeds 100 at moderate scale.
-
-Recommended minimums based on connection budget analysis:
-
-| Deployment size | Temporal Server | Workers | Backend replicas | Estimated total PG connections | Recommended `max_connections` |
-|-----------------|-----------------|---------|------------------|-------------------------------|-------------------------------|
-| Default (1/2/2) | 1 | 2 | 2 | 75–115 | 200 |
-| Large (1/4/2) | 1 | 4 | 2 | 95–155 | 300 |
-
-Set `max_connections` with headroom above the estimated total to account for maintenance connections and monitoring tools. The memory overhead is ~5–10 MB per connection slot.
+Size `max_connections` for pool size × replicas plus headroom; see `DatabaseSettings` for the pool values.
 
 ### Session Lifecycle
 
-Use the `get_db()` dependency for **all** database access in endpoints and services:
-
-```python
-@router.get("/resources")
-async def list_resources(db: Annotated[AsyncSession, Depends(get_db)]):
-    ...
-```
-
-`get_db()` provides automatic transaction management:
-- Commits on success
-- Rolls back on exception
-- Closes session in `finally`
-
-**Do NOT use `AsyncSessionLocal` directly.** Direct usage bypasses FastAPI's `dependency_overrides`, which means code will always connect to the production database configuration — even in tests where `dependency_overrides` has been set to use a test database. This breaks test isolation: test setup writes to the test database via `get_db()`, but any code path using `AsyncSessionLocal` reads from/writes to the production database. Always obtain sessions through `get_db()` and FastAPI's dependency injection.
+Request handlers get sessions from the `get_db()` dependency so tests can override it. Background workers and pollers pass `AsyncSessionLocal` as an explicit `session_factory`.
 
 ### Session Factory for Testing
 
@@ -154,13 +118,6 @@ Soft-deleted records are excluded from queries by filtering `WHERE deleted_at IS
 
 ## Tooling vs Convention
 
-**Enforced by tooling:**
-
-- Alembic validates migration sequence (`make check-migrations`)
-- Pydantic validates `DatabaseSettings` field types and constraints at startup
-- `pool_pre_ping` verifies connections before use (prevents stale connection errors)
-- GIN index defined in model `__table_args__` is created by Alembic migration
-
 **Convention only:**
 
 - Using `get_db()` dependency for all database access (not enforced)
@@ -168,15 +125,3 @@ Soft-deleted records are excluded from queries by filtering `WHERE deleted_at IS
 - GIN index creation for label-filterable models
 - Custom SQL marking convention (`# CUSTOM:` / `# END CUSTOM`)
 - Migration naming (random prefix handled by Alembic automatically)
-
-## Reference
-
-| File | Purpose |
-|---|---|
-| `src/syntara/core/database/session.py` | Engine, session factory, `get_db()` |
-| `src/syntara/core/config/base.py` | `DatabaseSettings` (pool configuration) |
-| `src/syntara/core/database/migrations/env.py` | Alembic migration environment |
-| `src/syntara/core/database/migrations/versions/` | Migration files |
-| `src/syntara/core/utils/session_factory.py` | Test-compatible session factory |
-| `src/syntara/core/utils/labels.py` | Label filter JSONB operations |
-| `src/syntara/core/services/base.py` | Label filter application in queries |

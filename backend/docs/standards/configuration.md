@@ -4,46 +4,11 @@ This document defines the configuration patterns for the Syntara project. All ap
 
 ## Architecture
 
-Configuration uses a multi-inheritance architecture where the main `Settings` class inherits from domain-specific `BaseSettings` subclasses:
-
-```python
-class Settings(
-    OpenRouterSettings,
-    DatabaseSettings,
-    CacheSettings,
-    ServerSettings,
-    LoggingSettings,
-    TemporalSettings,
-    # ... other domain settings
-):
-    model_config = SettingsConfigDict(
-        env_file=_get_env_file(),
-        env_file_encoding="utf-8",
-        case_sensitive=False,
-        extra="ignore",
-        env_prefix="APP_",
-    )
-```
-
-**Key properties:**
-
-- All environment variables use the `APP_` prefix
-- Case-insensitive matching (`APP_DB_HOST` and `app_db_host` both work)
-- Extra environment variables are ignored (no validation errors for unrecognized vars)
-- Optional `.env` file support (path configurable via `APP_ENV_FILE_PATH`)
+Source: `src/syntara/core/config/`. `Settings` inherits one `{Domain}Settings` class per domain.
 
 ## Settings Singleton
 
-Settings are accessed via a cached singleton:
-
-```python
-from syntara.core.config.base import get_settings
-
-settings = get_settings()
-model = settings.openrouter_model
-```
-
-The `get_settings()` function uses `@lru_cache` to avoid repeated `.env` file reads. Domain settings classes should not be instantiated directly.
+Read settings with `get_settings()` (cached); do not instantiate domain settings classes directly.
 
 ## Environment Variable Naming
 
@@ -308,38 +273,9 @@ def test_timeout_must_be_positive(monkeypatch):
 
 ## Constants Module
 
-All magic numbers and validation limits are centralized in `src/syntara/core/constants.py`. No hardcoded numeric literals in application code.
-
-**Classes:**
-
-| Class | Purpose | Examples |
-|---|---|---|
-| `FieldLimits` | String length limits, pagination bounds | `NAME_MAX_LENGTH=255`, `MAX_ITEMS_PER_PAGE=100`, `MAX_CURSOR_SIZE=1024` |
-| `WebSocketConfig` | Connection and health check settings | `MAX_MESSAGE_SIZE=1MB`, `MAX_CONNECTIONS=100`, `CLEANUP_INTERVAL=30s`, `ACTIVITY_TIMEOUT=4h` |
-| `ValidationMessages` | Reusable error message templates | `LABELS_MUST_BE_DICT`, `CURSOR_TOO_LARGE` |
-| `RetrieverServiceDefaults` | LLM and keyword search defaults | Model names, thresholds, ranking weights (must sum to 1.0) |
-
-**Usage:**
-
-```python
-from syntara.core.constants import FieldLimits, ValidationMessages
-
-name: str = Field(max_length=FieldLimits.NAME_MAX_LENGTH)
-```
-
-**When adding constants:**
-
-1. Add to the appropriate class in `constants.py`
-2. Use the constant in code — never hardcode the value
-3. If no existing class fits, create a new class with a descriptive name
+Source: `src/syntara/core/constants.py`. Put shared non-configurable values there and reference them instead of hardcoding the literal.
 
 ## Tooling vs Convention
-
-**Enforced by tooling:**
-
-- Pydantic validates types, constraints, and cross-field rules at runtime
-- Missing required fields (no default) raise `ValidationError` on startup
-- `SecretStr` prevents accidental logging of secrets
 
 **Convention only:**
 
@@ -351,35 +287,12 @@ name: str = Field(max_length=FieldLimits.NAME_MAX_LENGTH)
 
 ## Runtime Settings (Global Settings Framework)
 
-The Global Settings Framework (GSF) provides **database-backed runtime settings** that can be modified without restarting the application. This is distinct from the environment-based `Settings` class documented above.
-
-**When to use which:**
-
-| System | Use case | Changed by | Takes effect |
-|---|---|---|---|
-| `get_settings()` (this document) | Infrastructure config: database URLs, ports, API keys, pool sizes | Environment variables / `.env` | Application restart |
-| Runtime Settings (GSF) | Application behavior: LLM parameters, feature toggles, thresholds | REST API / UI | Immediately |
-
-**Key components:**
-
-- `RuntimeSetting` model in `src/syntara/settings/models/` — DB-backed with JSONB value storage
-- Settings catalog in `src/syntara/settings/catalog.py` — declarative registry of settings with defaults and validators
-- Settings store in `src/syntara/settings/store.py` — data access layer
-- REST API at `/api/v1/settings` — list, get, update, bulk update (in progress)
-
-**Access pattern:** Runtime settings are read from the database via the settings store, not through `get_settings()`. The two systems are independent — `get_settings()` remains the correct access path for all environment-based configuration documented in this file.
-
-See `docs/runtime-settings.md` for the full GSF guide.
+Source: `src/syntara/settings/` (`catalog.py`, `store.py`, `models/`).
 
 ## Reference
 
 | File | Purpose |
 |---|---|
-| `src/syntara/core/config/base.py` | Main Settings class and all domain settings |
-| `src/syntara/core/config/__init__.py` | Package exports |
-| `src/syntara/settings/catalog.py` | Runtime settings catalog (GSF) |
-| `src/syntara/settings/store.py` | Runtime settings data access (GSF) |
 | `.env.example` | Template for all configuration variables |
-| `tests/unit/core/config/test_config.py` | Configuration test suite |
 
 Generated By: Claude Code (Claude Opus 4.6)
