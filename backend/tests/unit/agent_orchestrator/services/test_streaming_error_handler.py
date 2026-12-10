@@ -334,3 +334,19 @@ def test_multiple_invocations_independent() -> None:
     assert error1.instance == f"/invocations/{invocation_id1}"
     assert error2.instance == f"/invocations/{invocation_id2}"
     assert error1.instance != error2.instance
+
+
+@pytest.mark.parametrize(
+    ("message", "expected_code"),
+    [
+        ("HTTP 599: Network Connect Timeout Error", "UPSTREAM_ERROR"),
+        ("HTTP 499: Client Closed Request", "UNKNOWN_ERROR"),
+        ("Error code: 529 - {'type': 'overloaded_error'}", "UPSTREAM_ERROR"),
+        ("upstream responded status=504", "UPSTREAM_ERROR"),
+        ("Stream ended after 5000 tokens", "UNKNOWN_ERROR"),
+    ],
+    ids=["599_upper_bound", "499_not_server", "sdk_error_code_529", "status_eq_504", "four_digit_5000"],
+)
+def test_5xx_detection_boundaries_and_sdk_formats(message: str, expected_code: str) -> None:
+    """Status detection holds at the 5xx range edges and in provider SDK message formats, not only `HTTP 5xx:`."""
+    assert classify_streaming_error(Exception(message)).code == expected_code

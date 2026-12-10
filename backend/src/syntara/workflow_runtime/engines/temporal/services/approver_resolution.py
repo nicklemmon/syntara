@@ -6,9 +6,9 @@ from workflow definitions into UUID-based approver lists for the Approvals API.
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
+import structlog
 from sqlmodel import select
 
 from syntara.core.models import Group, User
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from sqlmodel.ext.asyncio.session import AsyncSession
 
-logger = logging.getLogger(__name__)
+logger = structlog.stdlib.get_logger(__name__)
 
 
 class ApproverResolutionService:
@@ -43,14 +43,11 @@ class ApproverResolutionService:
 
         """
         logger.warning(
-            "Approver resolution filtered out non-existent %s: "
-            "%d/%d %s resolved. "
-            "If all approvers are filtered, approval will fall back to "
-            "AC5 (any user with approval:decide permission).",
-            resource_type,
-            resolved_count,
-            requested_count,
-            resource_type,
+            "approver_resolution.filtered_nonexistent",
+            resource_type=resource_type,
+            resolved_count=resolved_count,
+            requested_count=requested_count,
+            fallback="if all approvers are filtered, any user with approval:decide permission can approve",
         )
 
     async def resolve_usernames_to_ids(self, usernames: list[str]) -> list[UUID]:

@@ -574,11 +574,11 @@ Both modes share the same processor chain (configured in `build_syntara_shared_f
 - structlog configuration via `configure_structlog()` (centralized, called at startup)
 - Log level filtering (Python logging infrastructure)
 - `make lint` catches f-string usage in log calls (Ruff G004 rule)
+- `make lint` bans `logging.getLogger` outside logging setup modules (Ruff TID251), so module loggers come from `structlog.stdlib.get_logger(__name__)`
 - `SyntaraLogRecordRenderer` prevents JSON serialization failures via `__repr__` fallback
 
 **Convention only:**
 
-- Module-level logger creation (`structlog.stdlib.get_logger(__name__)`)
 - Keyword argument naming consistency (entity ID conventions)
 - Log level selection (debug vs info vs warning)
 - Security-sensitive data exclusion (no tooling enforcement)

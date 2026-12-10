@@ -184,8 +184,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401", "D104"]
 "src/syntara/core/models/base/resource.py" = ["A005"]  # Allow module name shadowing stdlib
-"tools/**/*.py" = ["T201", "INP001", "PLC0415", "ARG001", "ANN401", "TRY003", "EM102"]  # CLI tools: print, deferred imports, unused args
-"scripts/**/*.py" = ["T201", "INP001", "D103"]  # Standalone scripts: print, no package, no docstrings
+"tools/**/*.py" = ["T201", "INP001", "PLC0415", "ARG001", "ANN401", "TRY003", "EM102", "TID251"]  # CLI tools: print, deferred imports, unused args
+"scripts/**/*.py" = ["T201", "INP001", "D103", "TID251"]  # Standalone scripts: print, no package, no docstrings
 "**/tests/**/*.py" = [
     "S101",     # Allow assert statements in tests
     "ANN001",   # Don't require type annotations for test function arguments (fixtures)
@@ -208,17 +208,24 @@ ignore = [
     "PT012",    # Allow multi-statement pytest.raises blocks (async generators)
     "PGH003",   # Allow generic type: ignore comments in tests
     "SIM117",   # Allow nested with statements (required for SonarQube S5707 — pytest.raises in own block)
+    "TID251",   # Allow stdlib loggers (log capture fixtures)
 ]
 "tests/performance/conftest.py" = ["E402"]  # pytest_plugins must precede imports
 "src/syntara/api/repositories/*.py" = ["ANN401"]  # Allow Any for database row types
-"src/syntara/core/database/migrations/**/*.py" = ["INP001", "D400", "D415", "PLR0915"]  # Alembic files (auto-generated)
-"src/cli/**/*.py" = ["ANN401", "SLF001", "PLC0415"]  # CLI: dynamic types, private access to bundler, deferred imports
+"src/syntara/core/database/migrations/**/*.py" = ["INP001", "D400", "D415", "PLR0915", "TID251"]  # Alembic files (auto-generated)
+"src/cli/**/*.py" = ["ANN401", "SLF001", "PLC0415", "TID251"]  # CLI: dynamic types, private access to bundler, deferred imports
 "src/syntara/api/main.py" = ["S104"]  # Binding to all interfaces for development
+"src/syntara/core/logging/*.py" = ["TID251"]  # Configures the stdlib root and handler loggers
+"src/syntara/audit/logging.py" = ["TID251"]  # Configures the stdlib audit OTel logger
+"src/syntara/orchestrator_admin/__main__.py" = ["TID251"]  # Silences the stdlib root logger for CLI output
 "tools/ci/check_migrations.py" = [
     "T201",   # print() is intentional CLI output
     "BLE001", # broad Exception needed for external lib error handling
 ]
 "src/syntara/workflow_runtime/engines/unified_eval.py" = ["PLR0911"]  # _eval_node dispatcher needs 7 returns for clarity
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"logging.getLogger".msg = "Create module loggers with structlog.stdlib.get_logger(__name__) and log with keyword arguments."
 
 # Pyrefly configuration — used in pre-commit for fast local type checking (~3s).
 # Mypy (strict) continues to run in CI via a dedicated GitHub Actions job.

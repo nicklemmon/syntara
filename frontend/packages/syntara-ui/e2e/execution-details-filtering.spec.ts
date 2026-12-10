@@ -18,8 +18,8 @@
  *
  * Status-filter suite: CI's Approvals service is often unreachable from the
  * worker, so approval nodes fail instead of staying `waiting`. Those tests
- * use the documented partial-mock + routeWebSocket patterns from
- * frontend-playwright-e2e so Staging Tests stays completed and the approval
+ * use partial mocks (route.fetch → patch → fulfill) + routeWebSocket so
+ * Staging Tests stays completed and the approval
  * gate stays waiting without relying on that external service.
  *
  * Note: Timestamp range filters and WebSocket real-time update tests are
@@ -90,8 +90,7 @@ function activityKey(activity: ActivityRecord): string {
 /**
  * Stabilize activity statuses for the status-filter suite.
  *
- * Uses the project's documented partial-mock pattern (route.fetch → patch →
- * fulfill) and routeWebSocket (see frontend-playwright-e2e skill). Required
+ * Uses a partial mock (route.fetch → patch → fulfill) and routeWebSocket. Required
  * because CI's Approvals API is often unreachable from the worker, so the
  * approval step fails instead of staying `waiting`.
  *

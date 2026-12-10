@@ -470,7 +470,7 @@ class TestAllowlistDriftWarning:
             mock.return_value.s2s_tls_crl_path = None
             ClientCertAuthMiddleware(AsyncMock())
         mock_logger.warning.assert_called_once()
-        assert "Service certificate CNs missing" in mock_logger.warning.call_args[0][0]
+        assert mock_logger.warning.call_args.args[0] == "s2s.cert_allowlist_missing_service_cns"
 
     def test_no_warning_when_all_known_cns_in_allowlist(self) -> None:
         from syntara.core.models.principal import configured_service_cns
@@ -503,4 +503,4 @@ class TestAllowlistDriftWarning:
         ):
             ClientCertAuthMiddleware(AsyncMock())
         mock_logger.warning.assert_called_once()
-        assert certificate_cn in mock_logger.warning.call_args.args[1]
+        assert certificate_cn in mock_logger.warning.call_args.kwargs["missing_cns"]

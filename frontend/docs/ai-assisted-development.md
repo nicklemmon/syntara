@@ -1,8 +1,6 @@
 # AI-Assisted Development Workflow
 
-Use AI agents such as Codex, Claude Code, or Cursor to implement, review, and test UI features. Canonical skill files live under `.agents/skills/`; `.claude/skills/` contains tracked symlinks for Claude Code. The agent handles React, PatternFly, and project conventions.
-
-Invocation syntax depends on the agent: in Codex, use `$skill-name` or choose a skill from the `/skills` picker; in Claude Code, use `/skill-name`. With other clients, ask the agent to use the skill by name.
+Use AI agents such as Codex, Claude Code, or Cursor to implement, review, and test UI features. The agent handles React, PatternFly, and project conventions.
 
 **You provide:** the API endpoint, what the page should do, and optionally a mockup screenshot.
 **The agent handles:** component selection, TypeScript types, form validation, tests, and design tokens.
@@ -22,9 +20,7 @@ Invocation syntax depends on the agent: in Codex, use `$skill-name` or choose a 
 9. [Quality Gates](#8-quality-gates-before-opening-a-pr)
 10. [Fixing Guideline Violations](#9-fixing-guideline-violations)
 11. [Quick-Reference Checklist](#10-quick-reference-for-new-contributors)
-12. [Skills Reference](#11-skills-reference)
-13. [Verify with a Final Screenshot](#12-verify-with-a-final-screenshot)
-14. [Build UI feature skill](#13-build-ui-feature-skill)
+12. [Verify with a Final Screenshot](#11-verify-with-a-final-screenshot)
 
 ---
 
@@ -32,7 +28,7 @@ Invocation syntax depends on the agent: in Codex, use `$skill-name` or choose a 
 
 ```mermaid
 flowchart TD
-    A[Issue ID + UX mockup] --> B["Build UI feature skill"]
+    A[Issue ID + UX mockup] --> B["Plan with the agent"]
     B --> C{Ask questions}
     C --> C1[What is the issue ID?]
     C --> C2[Do you have a screenshot?]
@@ -47,7 +43,7 @@ flowchart TD
     E --> E3[UX design system check]
     E1 & E2 & E3 --> F{E2E tests?}
     F -- Yes --> G[Playwright E2E tests]
-    F -- No --> H["review-pr"]
+    F -- No --> H["Self-review"]
     G --> H
     H --> I[Final screenshot comparison]
     I --> J[Open PR with screenshots]
@@ -89,25 +85,25 @@ Step 3 — REVIEW LOCALLY
 Run npm start, open http://localhost:5173, test every state in the browser.
 
 Step 4 — CODE REVIEW
-Use the `frontend-review-pr` skill. Fix all Blocking issues.
+Ask the agent to review the diff against `npm run check` and the PR template. Fix all blocking issues.
 
 Step 5 — UX CHECK
 Paste a screenshot and compare it with the PatternFly 6 docs (PatternFly MCP if available).
 Fix any visual divergences.
 
 Step 6 — E2E TESTS
-Use the frontend-playwright-e2e skill. Dev server at http://localhost:5173.
+Model the test on the nearest existing spec in packages/syntara-ui/e2e/. Dev server at http://localhost:5173.
 ```
 
 ---
 
 ## 1. Mental Model
 
-Give the agent a **goal** and a **skill name**. A **screenshot** is optional — without one the agent uses PatternFly conventions to pick the layout. With one, it maps your intent to the exact components and tokens from the mockup.
+Give the agent a **goal** and point it at the closest existing page. A **screenshot** is optional — without one the agent uses PatternFly conventions to pick the layout. With one, it maps your intent to the exact components and tokens from the mockup.
 
 ```text
 Good: "Implement a credentials list page matching the attached screenshot.
-      Follow the coding standards and UX design system skills."
+      Follow the patterns in the existing list pages."
 
 Weak: "Add a page that lists credentials."
 ```
@@ -183,12 +179,12 @@ npm run test:ui # unit tests with coverage
 
 Run two checks after implementation:
 
-**1. Code quality** — ask the agent to use the `frontend-review-pr` skill. It scans changed files against its checklist and returns Blocking/Suggestion/Nitpick issues. See [§9](#9-fixing-guideline-violations) for common violations.
+**1. Code quality** — ask the agent to review the diff, run `npm run check`, and list Blocking/Suggestion/Nitpick issues. See [§9](#9-fixing-guideline-violations) for common violations.
 
 **2. Visual / UX** — paste a screenshot and ask the agent to compare it with the PatternFly 6 docs and the most similar existing page.
 
 ```text
-Implement → `frontend-review-pr` skill (fix blockers) → UX skill + screenshot (fix visual gaps)
+Implement → self-review + `npm run check` (fix blockers) → screenshot vs PatternFly docs (fix visual gaps)
   → lint/tsc/coverage → Open PR with screenshots
 ```
 
@@ -219,16 +215,16 @@ Always check in a browser before opening a PR. Run `npm start` (UI at http://loc
 
 ## 5. Code Review (PR Review)
 
-Use after implementing a feature, or when reviewing a teammate's PR. The agent validates against the skill's checklist, flags missing tests, and produces a draft PR description.
+Use after implementing a feature, or when reviewing a teammate's PR. The agent reviews the diff, runs `npm run check`, flags missing tests, and produces a draft PR description.
 
 ```text
-Use the frontend-review-pr skill to review my current branch.
+Review my current branch: run `npm run check`, compare with the closest existing code, and flag missing tests.
 ```
 
 Or with focus areas:
 
 ```text
-Use the frontend-review-pr skill.
+Review this branch the same way.
 Review branch [branch-name]. This PR [what it does].
 Focus areas:
 - [Specific concern]
@@ -243,7 +239,7 @@ Returns: **Blocking** (must fix), **Suggestion** (nice-to-have), **Nitpick** (st
 Use for cross-route flows and full browser behavior. Default to Vitest for component-level tests.
 
 ```text
-Use the frontend-playwright-e2e skill.
+Write a Playwright test modeled on the nearest existing spec in packages/syntara-ui/e2e/.
 
 Feature to test: [1–2 sentence description]
 
@@ -284,14 +280,14 @@ npm run e2e     # Playwright integration tests
 ```
 
 - Walk through all states in the browser ([§4](#4-review-your-changes-locally))
-- Ask the agent to run the `frontend-review-pr` skill
+- Ask the agent to self-review the diff and run `npm run check`
 - PR description guidelines are in the [PR template](https://github.com/syntara-orchestration/syntara/blob/devel/.github/pull_request_template.md)
 
 ---
 
 ## 9. Fixing Guideline Violations
 
-When the `frontend-review-pr` skill or another reviewer flags violations, here are the most common ones. You can also paste any violation into the agent and say "explain and fix this."
+When a reviewer or `npm run check` flags violations, here are the most common ones. You can also paste any violation into the agent and say "explain and fix this."
 
 | Violation                           | How to fix                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -325,8 +321,8 @@ Shortest path from "I need to build this page" to an open PR:
 8. **Review locally** — `npm start`, open http://localhost:5173, walk through every state ([§4](#4-review-your-changes-locally))
 9. **Side-by-side screenshot** — paste your page + mockup back to fix visual gaps
 10. **Run quality checks** -- `npm run check && npm run test:ui`
-11. **`frontend-review-pr` skill** — fix every Blocking issue ([§9](#9-fixing-guideline-violations) if unclear)
-12. **UX skill + screenshot** — fix visual divergences
+11. **Self-review + `npm run check`** — fix every Blocking issue ([§9](#9-fixing-guideline-violations) if unclear)
+12. **Screenshot vs PatternFly docs** — fix visual divergences
 13. **Open the PR** with screenshots of every state (loaded, empty, error, success toast) following the PR template provided
 
 ### FAQ
@@ -341,42 +337,7 @@ Shortest path from "I need to build this page" to an open PR:
 
 ---
 
-## 11. Skills Reference
-
-### Skills (`.agents/skills/`)
-
-Skills are detailed reference guides the agent consults while working. You can also ask the agent to use a specific skill by name. Codex reads them from `.agents/skills/`; Claude Code discovers them through the `.claude/skills/` symlinks.
-
-| Skill                   | File                                 | What it does                                                                                                                                                  | When to use it                                                                                              |
-| ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **PR Review**           | `frontend-review-pr/SKILL.md`        | Structured review process: identify scope, read every changed file, categorize issues as Blocking/Suggestion/Nitpick, self-review gates before reporting done | Before opening a PR, or as a self-review before reporting a task done.                                      |
-| **Playwright E2E**      | `frontend-playwright-e2e/SKILL.md`   | E2E test writing: fixtures, selectors, mock API setup, waiting strategies, debugging, CI integration                                                          | Writing browser-level tests for user flows. Say "use the frontend-playwright-e2e skill" to write E2E tests. |
-| **Build UI feature**    | `frontend-build-ui-feature/SKILL.md` | Guided wizard: asks what to build, then implements using project skills (optionally Playwright E2E)                                                           | Invoke the `frontend-build-ui-feature` skill to walk through a new page or component.                       |
-| **Accessibility audit** | `frontend-a11y-audit/SKILL.md`       | Registry axe sweep (`npm run e2e:a11y-audit`) plus manual keyboard/media/semantic checks and bug drafting                                                     | Ask the agent to run the skill before drafting accessibility bugs.                                          |
-
-### User-invocable skills
-
-Codex accepts `$skill-name` or the `/skills` picker; Claude Code accepts `/skill-name`. These skills live under `.agents/skills/` (this repository does not ship `.claude/commands/`).
-
-| Skill                       | Codex                        | Claude Code                  | What it does                                                                             |
-| --------------------------- | ---------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| `frontend-review-pr`        | `$frontend-review-pr`        | `/frontend-review-pr`        | Runs the full PR review skill against your current branch                                |
-| `frontend-build-ui-feature` | `$frontend-build-ui-feature` | `/frontend-build-ui-feature` | Guided wizard: asks what to build, then implements using project skills (optionally E2E) |
-| `frontend-run-e2e`          | `$frontend-run-e2e`          | `/frontend-run-e2e`          | Runs Playwright E2E tests with the project's runner and defaults                         |
-| `frontend-a11y-audit`       | `$frontend-a11y-audit`       | `/frontend-a11y-audit`       | Registry axe sweep plus manual keyboard, viewport/media, and semantic WCAG checks        |
-
-### Typical flow for a new feature
-
-```text
-frontend-build-ui-feature
-    → asks what to build, plans, implements, tests, then frontend-review-pr
-```
-
-You can skip the wizard. For a quick bug fix, describe the problem and let the agent fix it, then ask it to use the `frontend-review-pr` skill before opening the PR.
-
----
-
-## 12. Verify with a Final Screenshot
+## 11. Verify with a Final Screenshot
 
 After the agent finishes implementing, always take a screenshot of the running page. The agent should capture this automatically using browser tools (Chrome DevTools MCP or Playwright).
 
@@ -399,7 +360,7 @@ Compare with the PatternFly 6 docs to verify.
 List any differences and fix them.
 ```
 
-If no mockup was provided, the agent still captures the final state and verifies it against PatternFly conventions using the UX skill.
+If no mockup was provided, the agent still captures the final state and verifies it against the PatternFly 6 docs.
 
 This comparison usually takes 1-2 iterations. The agent maps visual differences to the right PatternFly props and fixes them.
 
@@ -418,71 +379,11 @@ Include these screenshots in the PR description so reviewers can verify without 
 
 ---
 
-## 13. Build UI feature skill
-
-Instead of copying prompts and chaining skills manually, invoke `frontend-build-ui-feature` using the syntax for your agent. It walks you through the full implementation in conversation.
-
-### What it does
-
-The skill asks you 5 questions, then handles the rest:
-
-1. What are we building?
-2. Do you have a screenshot or mockup?
-3. Where does the data come from?
-4. What should this page or component do?
-5. Should I write E2E tests?
-
-After collecting your answers, it runs the full workflow: finds a similar existing page as a reference, reads the coding standards and PatternFly UX skills, creates a plan for your approval, implements the component with unit tests and accessibility checks, verifies against the design system, optionally writes Playwright E2E tests, and finishes with the `frontend-review-pr` skill.
-
-### Why a user-invocable skill
-
-`frontend-build-ui-feature` is a user-invocable skill: invoke it with `$frontend-build-ui-feature` in Codex or `/frontend-build-ui-feature` in Claude Code. Reference skills (`frontend-coding-standards`, `frontend-patternfly-ux`, and so on) are documents the agent reads while working. This workflow is interactive: it needs to ask questions, wait for answers, show a plan, and get approval before writing code.
-
-### Example
-
-```text
-You (Codex): $frontend-build-ui-feature
-You (Claude Code): /frontend-build-ui-feature
-
-Agent: What is the issue ID or feature description?
-
-You: Update destructive modals to match UX spec
-
-Agent: Do you have a screenshot or mockup?
-
-You: [pastes Figma screenshot]
-
-Agent: What is the API endpoint?
-
-You: This is a UI-only change, no new API calls needed. The SynConfirmationDialog
-     component already exists.
-
-Agent: What should this page or component do?
-
-You: Update all delete modals to have a warning icon, checkbox confirmation,
-     and the body text format from the UX spec.
-
-Agent: Should I write E2E tests?
-
-You: Yes, for the integration delete flow.
-
-Agent: Here is my plan...
-[shows plan, waits for approval, then implements]
-```
-
-### File location
-
-The skill lives at [`.agents/skills/frontend-build-ui-feature/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-build-ui-feature/SKILL.md). It uses `frontend-coding-standards`, `frontend-testing-guidelines`, `frontend-patternfly-ux`, and optionally `frontend-playwright-e2e`.
-
----
-
 ## Further Reading
 
-| Topic                 | Document                                                                                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PR review process     | [`.agents/skills/frontend-review-pr/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-review-pr/SKILL.md)           |
-| Playwright E2E        | [`.agents/skills/frontend-playwright-e2e/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-playwright-e2e/SKILL.md) |
-| Architecture overview | [`architecture.md`](./architecture.md)                                                                                                                           |
-| Error handling        | [`error-handling.md`](./error-handling.md)                                                                                                                       |
-| Contributing          | [Frontend contributor guide](https://github.com/syntara-orchestration/syntara/blob/devel/docs/frontend-contributing.md)                                          |
-| PR template           | [`.github/pull_request_template.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.github/pull_request_template.md)                               |
+| Topic                 | Document                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture overview | [`architecture.md`](./architecture.md)                                                                                             |
+| Error handling        | [`error-handling.md`](./error-handling.md)                                                                                         |
+| Contributing          | [Frontend contributor guide](https://github.com/syntara-orchestration/syntara/blob/devel/docs/frontend-contributing.md)            |
+| PR template           | [`.github/pull_request_template.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.github/pull_request_template.md) |
