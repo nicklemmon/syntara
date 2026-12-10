@@ -4,48 +4,13 @@ description: "PatternFly 6 UX design system guide — component selection, layou
 user-invocable: false
 ---
 
-<!--
-  SYNC NOTE: A condensed version of this file exists at frontend/.cursor/rules/patternfly-ux-design-system.mdc
-  (the Cursor rule). Both files must stay in sync — when updating one, update the other.
-  This file is the comprehensive source of truth. The Cursor rule is the lightweight version.
--->
-
 # PatternFly UX Design System — Opinionated Implementation
-
-> **Before writing React, Zod, Zustand, or other library code**, fetch current docs from [`.agents/skills/frontend-library-references/SKILL.md`](../frontend-library-references/SKILL.md).
 
 Your goal is to build frontend UI that adheres to PatternFly standards **and** the UX team's opinionated component usage. This skill codifies specific "PatternFly-first" patterns to ensure consistency across all feature teams and reduce cognitive load for users.
 
 ---
 
 ## Overview
-
-### Purpose of this Framework
-
-This document serves as the definitive technical and design North Star for **this product's user experience**. It is designed specifically for engineers and designers to ensure we build a scalable, maintainable, and cohesive experience.
-
-### Why This Exists
-
-- **Accelerated Velocity:** By establishing a clear UX framework and component library upfront, we eliminate "decision fatigue." Engineers can focus on implementation logic rather than debating UI patterns or custom CSS. PatternFly is that design framework for all products across the PatternFly portfolio.
-- **The Power of PatternFly:** Our commitment to a **PatternFly-first** architecture is strategic. Utilizing the core library ensures that our UI is accessible (WCAG 2.1 AA compliant), themeable, and — most importantly — **upgrade-compatible**. Staying aligned with PF reduces long-term maintenance overhead and prevents "technical debt" through custom, one-off components.
-- **A Shared Language:** This skill codifies the UI/UX team's guidelines for this specific product. It bridges the gap between UX design and React implementation, ensuring that "Opinionated" choices are applied consistently across every feature branch.
-- **Contribution over Customization:** When you encounter a UI gap, this framework provides the process for feeding requirements back into the core PatternFly system, ensuring fixes land in the shared library rather than as "snowflake" code in the local repo.
-
-**In short:** We use this framework to build faster, stay aligned with the broader PatternFly ecosystem, and ensure that this product remains premium and stable.
-
-### UI/UX Team
-
-For engagement questions, reach out to the UX team in the project's contributor channels.
-
-### Tech Stack
-
-| Category            | Tools                                     |
-| ------------------- | ----------------------------------------- |
-| IDE and Agent Tools | Codex, Cursor, Claude Code, Gemini        |
-| Design Library      | [PatternFly](https://www.patternfly.org/) |
-| Design Tooling      | Figma, Miro                               |
-
----
 
 ## Design System
 
@@ -65,70 +30,6 @@ How this UI is anchored, and how it relates to other design tooling:
   5. **Resolve upstream.** The aim is to remove the override by contributing back to PatternFly. Overrides without a resolution path should be periodically reviewed.
 - **`Syn` prefix convention** — opinionated global components use the `Syn` prefix (e.g., `SynPage`, `SynPanel`, `SynConfirmationDialog`, `SynDetailList`, `SynUrlTabs`, `SynListPanel`) and live in `frontend/packages/syntara-ui/src/components/` organized by subdirectory: `layout/`, `dialogs/`, `details/`, `tabs/`, `states/`, `labels/`, `table/`, `panels/`. These wrap raw PatternFly primitives with project-specific defaults and behavior — use the `Syn*` wrapper, not the raw PF component, for these patterns.
 - **What this is not** — The experience is **not** built on custom libraries. This product deliberately uses a PatternFly-first stack.
-
----
-
-## Research Process
-
-This project is committed to evidence-based development, utilizing user research to steer both product capabilities and the overall user experience.
-
-### Competitive Analysis
-
-Early in the project, the UX Research team conducted a competitive analysis of key players in the agentic and workflow automation space. This research was instrumental in defining the "PatternFly-first" strategy.
-
-### Key Insights & Established Patterns
-
-The study identified several "table stakes" features that users expect as standard in a modern builder:
-
-- **The Three-Panel Layout:** Industry-standard layout consisting of an **Explorer** (left), **Canvas** (center), and **In-Context Configuration** (right) to progressively disclose complexity without overwhelming the user.
-- **Standardized Terminology:** Familiar terms such as "Workflow," "Trigger," "Action," and "Logs" to reduce cognitive load.
-- **Visual Data Mapping:** "Data pills" and visual mapping for low-code users, with advanced expression editors as an "escape hatch" for power users.
-
-### Strategic Differentiators
-
-Research revealed critical friction points in competitor products — specifically around fragmented AI integration and poor observability:
-
-- **Hybrid Workflow Debugging:** Unlike competitors who struggle to differentiate between probabilistic (AI) and deterministic (code) failures, this platform provides superior debugging and observability for hybrid workflows.
-- **Safety as a First-Class Object:** "Gating" steps and Human-In-The-Loop (HITL) checkpoints build trust, ensuring users can safely manage non-deterministic AI outputs before they execute against critical infrastructure.
-- **In-Context Documentation:** Context-aware help and documentation integrated directly into configuration panels to save users from switching tabs.
-
-### Accessibility & Compliance
-
-A major finding was that basic usability and accessibility are often an "afterthought" in technical automation tools. By building on PatternFly, this product meets high accessibility standards (WCAG 2.1 AA) from the start, providing a more inclusive experience than the current market leaders.
-
----
-
-## Philosophy
-
-### The Opinionated Implementation
-
-While PatternFly provides flexible building blocks, this project follows an **opinionated implementation**. We pick the components that best serve the "supervisor" mental model — an operator who must understand, trust, and intervene in complex automation across scale.
-
-**Key principles:**
-
-- **Standardized compositions** — Atomic PatternFly components are combined into larger, opinionated compositions (e.g., a "complete table view" with prescribed pagination, filtering, and bulk action patterns). These compositions are the unit of consistency, not individual components.
-- **Data-driven adjustments** — Side-out panels instead of modals for step configuration, preserving workflow canvas context.
-- **No custom one-offs** — When PatternFly does not meet a requirement, collaborate via the PatternFly liaison path rather than building a custom component. This keeps the product upgrade-compatible.
-
-### Framework & Source of Truth
-
-| Source                                       | Description                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Compass Layout**                           | Layout architecture providing systematic page structure and spacing                   |
-| **UI Repository**                         | The opinionated PatternFly implementation — the reference for tables, filters, modals |
-| **PatternFly (https://www.patternfly.org/)** | The upstream design system; always check here first for component docs                |
-
-### Key Experience Principles
-
-The automation platform market has matured, but the user experience across it has not. Most competitors were architected as engineering tools first and operator interfaces second. Their UX accrued over years of feature addition without a unifying experience philosophy. The result is a category where power and usability are treated as trade-offs rather than compounding forces.
-
-Our UX is designed around a single mental model: the **supervisor** — an operator who must understand, trust, and intervene in complex automation across scale.
-
-When an automation platform spans inventories, credentials, templates, schedules, and RBAC, the cognitive tax of learning different interaction patterns per domain is enormous. Users shouldn't have to re-learn how filtering, pagination, or bulk actions work in each section. We define opinionated, reusable compositions from PatternFly's atomic components — a "complete table view" that prescribes pagination, toolbar filtering, bulk action placement, and empty-state behavior. These compositions are the unit of consistency, not individual components.
-
-### Addressing Gaps
-
-Opinionated does not mean custom. When PatternFly does not meet a specific design requirement, follow the 5-step PatternFly gaps liaison process defined in the Design System section above (Check first → Raise with UX → Engage PatternFly → Document and track → Resolve upstream). Never create custom, one-off components.
 
 ---
 
@@ -1978,53 +1879,6 @@ If you believe a global style is the only option, follow the PatternFly gaps pro
 
 ---
 
-## 20. Use Chrome DevTools MCP to Verify Implementation
-
-This project ships with a Chrome DevTools MCP server configured in `.mcp.json`. Use it to inspect the live application while implementing or reviewing UI — verify that PatternFly components render correctly, design tokens are applied, and layouts match the spec.
-
-### Available Capabilities
-
-| Capability                | What it helps verify                                                     |
-| ------------------------- | ------------------------------------------------------------------------ |
-| **DOM inspection**        | Correct PatternFly component structure, semantic HTML, landmark roles    |
-| **Computed styles**       | Design tokens (`var(--pf-t--global--*)`) applied instead of hardcoded px |
-| **Layout inspection**     | Page structure matches Compass layout, spacing is consistent             |
-| **Network monitoring**    | API calls use typed clients, responses match expected contracts          |
-| **Console monitoring**    | No runtime errors, warnings, or accessibility violations in console      |
-| **JavaScript evaluation** | Inspect component state, verify Zustand store, check React props         |
-
-### When to Use
-
-| Situation                                           | What to check                                                    |
-| --------------------------------------------------- | ---------------------------------------------------------------- |
-| Implementing a new page or component                | Verify PatternFly classes and tokens render correctly            |
-| Reviewing spacing or alignment issues               | Inspect computed styles for hardcoded px vs design tokens        |
-| Checking empty states, loading states, error states | Navigate to each state and verify correct component usage        |
-| Verifying accessibility                             | Inspect DOM for landmark roles, heading hierarchy, aria attrs    |
-| Debugging layout issues                             | Check flex/grid containers, overflow, and responsive breakpoints |
-| Validating modal/dialog behavior                    | Verify focus trap, button order, variant usage                   |
-
-### Workflow
-
-1. **Start the dev server** (`npm start`)
-2. **Navigate to the page** in the browser
-3. **Inspect the DOM** — verify PatternFly component structure (e.g., `pf-v6-c-table`, `pf-v6-c-empty-state`)
-4. **Check computed styles** — confirm spacing uses design tokens, not hardcoded values
-5. **Monitor console** — watch for React warnings, accessibility violations, or runtime errors
-6. **Fix issues** before submitting for review
-
-### Checklist for UI Verification
-
-- [ ] PatternFly components used (no custom equivalents)
-- [ ] Design tokens applied for spacing and colors (`var(--pf-t--global--*)`)
-- [ ] No hardcoded `px` for spacing or colors
-- [ ] Semantic HTML and ARIA attributes present
-- [ ] Heading hierarchy correct (h1 → h2 → h3, no skipping)
-- [ ] No console errors or warnings in the page
-- [ ] Empty, loading, and error states all render correctly
-
----
-
 ## 21. Storybook Review Workflow
 
 The project ships with Storybook for documenting and reviewing `Syn*` components. Use it alongside the dev server for UI verification.
@@ -2034,17 +1888,6 @@ The project ships with Storybook for documenting and reviewing `Syn*` components
 - **Composed stories over isolated demos:** Stories should reflect real app compositions (e.g., a full list page layout), not isolated prop playgrounds
 - **Autodocs:** Foundational `Syn*` components have `autodocs` enabled — browse auto-generated API docs alongside live examples
 - **Available stories:** `SynPage`, `SynPageHeader`, `SynPageBreadcrumbs`, `SynPanel`, `SynPanelContentStack`, `SynPanelStack`, `SynUrlTabs`, `SynConfirmationDialog`, `SynCodeBlock`, `SynDetail`, `SynDetailList`, `SynErrorState`, `SynLoadingState`, `SynEmptyStateNoData`, `SynEmptyStateFilter`, `SynEmptyStateServiceUnavailable`, `SynListPanel`, `SynKebabMenu`, `SynLabel`, `SynUserTag`, `SynScrollableTableContainer`
-
----
-
-## 22. Getting Started for Developers
-
-- Point to the UI repository for implementation references
-- Utilize the UI/UX skills defined in this document and the Cursor rules
-- Follow the accessibility guidelines in section 18
-- Follow the styling rules in section 19
-- Use Chrome DevTools MCP (section 20) to verify your implementation against the live app
-- Use Storybook (section 21) to review `Syn*` component documentation and test in light/dark mode
 
 ---
 

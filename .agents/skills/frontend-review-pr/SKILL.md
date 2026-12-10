@@ -122,40 +122,9 @@ These are the issues most often flagged in real reviews of this repo and not cau
 | New `type`/`interface` duplicating an existing imported type                                                                             | `type X = Y` or extend the existing type                                                                                                  |
 | `// TODO` / `// FIXME` / `// HACK` / `// XXX`                                                                                            | Do the work now, or file an issue and reference it inline (`// Inline type until #12345 adds the schema`)                                 |
 
-### 3b. Rule Bypasses (BLOCKING)
+### 3b. Rule bypasses
 
-Rule bypasses are merge blockers — request changes if any appear on lines the PR **adds**. Ignore pre-existing suppressions in diff context.
-
-For PR-number review:
-
-```bash
-REMOTE=$(git remote | grep -qx upstream && echo upstream || echo origin)
-git fetch "$REMOTE" devel
-PR_NUMBER=1361 # replace with the PR number
-git fetch "$REMOTE" "refs/pull/$PR_NUMBER/head"
-PR_HEAD=$(git rev-parse FETCH_HEAD)
-BASE=$(git merge-base "$REMOTE/devel" "$PR_HEAD")
-git diff "$BASE" "$PR_HEAD" -- '*.ts' '*.tsx' | grep '^+' | grep -v '^+++' \
-  | grep -iE 'eslint-disable|@ts-ignore|@ts-expect-error|enabled:\s*false'
-```
-
-For local-branch/self-review:
-
-```bash
-REMOTE=$(git remote | grep -qx upstream && echo upstream || echo origin)
-git fetch "$REMOTE" devel
-BASE=$(git merge-base "$REMOTE/devel" HEAD)
-git diff "$BASE" -- '*.ts' '*.tsx' | grep '^+' | grep -v '^+++' \
-  | grep -iE 'eslint-disable|@ts-ignore|@ts-expect-error|enabled:\s*false'
-```
-
-| Pattern in diff                                                                    | Why it blocks                                                            | What to do instead                                                                                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `eslint-disable` / `eslint-disable-next-line`                                      | Suppresses a rule instead of fixing the code                             | Fix the code. If genuinely unfixable, the reviewer (not the author) decides whether a suppression is warranted. |
-| `@ts-ignore` / `@ts-expect-error`                                                  | Hides a real type error                                                  | Fix the type, add a type guard, or update the contract                                                          |
-| `rules: { 'rule-name': { enabled: false } }` in axe                                | Disables an a11y rule to make a test pass                                | Fix the component; only disable with a linked upstream PatternFly issue proving a false positive                |
-| `useEffect` + `useState` (or manual `Promise.all`) for data TanStack Query handles | Re-implements caching, dedup, retry, and error handling                  | `useQuery` / `useMutation` / `useQueries`; `refetchInterval` for polling                                        |
-| Custom deep copy, URL parsing, UUID generation                                     | Re-implements `structuredClone`, `URL`/`URLSearchParams`, `generateUUID` | Use the native API or the existing project utility                                                              |
+CI (`Rule Suppressions`) rejects added `eslint-disable`, `@ts-ignore`, `@ts-expect-error` and disabled axe rules. Still flag re-implementing what TanStack Query, `structuredClone`, `URL` or existing `Syn*` components already provide.
 
 ### 3c. Permissions, Mocks, and PR Completeness
 

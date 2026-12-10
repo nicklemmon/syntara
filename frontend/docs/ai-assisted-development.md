@@ -358,8 +358,6 @@ Skills are detailed reference guides the agent consults while working. You can a
 | **PR Review**                   | `frontend-review-pr/SKILL.md`          | Structured review process: identify scope, read every changed file, categorize issues as Blocking/Suggestion/Nitpick, self-review gates before reporting done       | Before opening a PR, or as a self-review before reporting a task done.                                                                       |
 | **Playwright E2E**              | `frontend-playwright-e2e/SKILL.md`     | E2E test writing: fixtures, selectors, mock API setup, waiting strategies, debugging, CI integration                                                                | Writing browser-level tests for user flows. Say "use the frontend-playwright-e2e skill" to write E2E tests.                                  |
 | **PatternFly UX Design System** | `frontend-patternfly-ux/SKILL.md`      | PF6 component selection rules, table variants, form thresholds, modal sizes, alert casing, spacing tokens, color tokens                                             | Verifying that your UI matches the design system. Paste a screenshot and say "use the frontend-patternfly-ux skill to check this."           |
-| **Frontend Specialist**         | `frontend-specialist/SKILL.md`         | React 19, TypeScript, PatternFly 6, and Vitest implementation standards, pre-submission checklist, quality gates, and implementation workflow                       | Any implementation, review, or refactoring task. Triggered automatically via AGENTS.md.                                                      |
-| **Library References**          | `frontend-library-references/SKILL.md` | `llms.txt` URLs for React, Zod, Zustand, Vitest, Vite, and TanStack Query. Ensures current API docs are used instead of stale training data.                        | Before writing code that uses any of these libraries. Triggered automatically via AGENTS.md.                                                 |
 | **Build UI feature**            | `frontend-build-ui-feature/SKILL.md`   | Guided wizard: asks what to build, then implements using project skills (optionally Playwright E2E)                                                                 | Invoke the `frontend-build-ui-feature` skill to walk through a new page or component.                                                        |
 | **Accessibility audit**         | `frontend-a11y-audit/SKILL.md`         | Registry axe sweep (`npm run e2e:a11y-audit`) plus manual keyboard/media/semantic checks and bug drafting                                                           | Ask the agent to run the skill before drafting accessibility bugs.                                                                           |
 
@@ -481,7 +479,7 @@ Agent: Here is my plan...
 
 ### File location
 
-The skill lives at [`.agents/skills/frontend-build-ui-feature/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-build-ui-feature/SKILL.md). It uses `frontend-coding-standards`, `frontend-testing-guidelines`, `frontend-library-references`, `frontend-patternfly-ux`, and optionally `frontend-playwright-e2e`.
+The skill lives at [`.agents/skills/frontend-build-ui-feature/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-build-ui-feature/SKILL.md). It uses `frontend-coding-standards`, `frontend-testing-guidelines`, `frontend-patternfly-ux`, and optionally `frontend-playwright-e2e`.
 
 ---
 
@@ -494,8 +492,6 @@ The skill lives at [`.agents/skills/frontend-build-ui-feature/SKILL.md`](https:/
 | PR review process           | [`.agents/skills/frontend-review-pr/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-review-pr/SKILL.md)                   |
 | Playwright E2E              | [`.agents/skills/frontend-playwright-e2e/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-playwright-e2e/SKILL.md)         |
 | PatternFly UX design system | [`.agents/skills/frontend-patternfly-ux/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-patternfly-ux/SKILL.md)           |
-| Frontend specialist         | [`.agents/skills/frontend-specialist/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-specialist/SKILL.md)                 |
-| Library references          | [`.agents/skills/frontend-library-references/SKILL.md`](https://github.com/syntara-orchestration/syntara/blob/devel/.agents/skills/frontend-library-references/SKILL.md) |
 | Architecture overview       | [`architecture.md`](./architecture.md)                                                                                                                                   |
 | Error handling              | [`error-handling.md`](./error-handling.md)                                                                                                                               |
 | Contributing                | [Frontend contributor guide](https://github.com/syntara-orchestration/syntara/blob/devel/docs/frontend-contributing.md)                                                  |

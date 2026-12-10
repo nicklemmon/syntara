@@ -10,12 +10,6 @@ Detailed code examples and patterns for this project. Referenced from frontend/A
 
 ---
 
-## Library References
-
-See [`.agents/skills/frontend-library-references/SKILL.md`](../frontend-library-references/SKILL.md) for `llms.txt` URLs and official docs links for all libraries used in this project. Fetch the relevant entry before writing code against a library to ensure you use current APIs.
-
----
-
 ## Prefer Library and Native Browser APIs Over Custom Code
 
 Before writing custom utilities, hooks, or helpers, check whether the library or the browser platform already provides the functionality. Re-implementing what already exists creates maintenance burden, misses edge cases, and confuses contributors who expect the standard API.
@@ -37,45 +31,7 @@ Before writing custom utilities, hooks, or helpers, check whether the library or
 
 **Caveat -- verify browser API availability in all deployment contexts.** Some Web APIs are restricted to secure contexts (HTTPS or localhost). For example, `crypto.randomUUID()` is unavailable over plain HTTP and causes a runtime crash. This app uses `generateUUID()` (`uuid` v4) instead of `crypto.randomUUID()`. When using a native API, check [MDN's "Secure context: required" badge](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) and verify the app works over both HTTP and HTTPS.
 
-When reviewing code, flag any pattern that duplicates what a dependency or browser API already exposes. If unsure whether a library covers a use case, check [`.agents/skills/frontend-library-references/SKILL.md`](../frontend-library-references/SKILL.md) and fetch the `llms.txt` URL for that library.
-
----
-
-## 1. Always Use Typed API Clients — Never Raw `fetch()`
-
-Every API endpoint has a type-safe client generated from OpenAPI contracts. Raw `fetch()` bypasses auth middleware (token refresh, 401 retry), error interceptors, base URL configuration, and TypeScript type safety.
-
-```typescript
-// ❌ BAD
-const response = await fetch(`/api/v1/credentials/${id}/workflows`, {
-  headers: { Authorization: `Bearer ${token}` },
-})
-const data = (await response.json()) as { id: string; name: string }[]
-
-// ✅ GOOD
-const { data } = credentialsClient.useQuery('get', '/credentials/{credential_id}/workflows', {
-  params: { path: { credential_id: id } },
-})
-```
-
-**Exception**: Pre-auth calls (e.g., fetching OIDC providers before login) where no token exists may use `fetch()` with a comment explaining why.
-
----
-
-## 2. `useQueryState` — Always Use Object Form with `onRetry`
-
-Prefer the object form with explicit `onRetry` for consistency and clear retry intent. The string form still works (it falls back to `refetch`), but should be avoided in new code.
-
-```typescript
-// ❌ BAD
-const queryState = useQueryState(query, 'Error loading credentials')
-
-// ✅ GOOD
-const queryState = useQueryState(query, {
-  title: 'Error loading credentials',
-  onRetry: () => detachPromise(query.refetch()),
-})
-```
+When reviewing code, flag any pattern that duplicates what a dependency or browser API already exposes. If unsure whether a library covers a use case, check its official docs.
 
 ---
 
@@ -135,10 +91,6 @@ const { register, handleSubmit } = useForm<FormData>({
   resolver: zodResolver(schema, undefined, { mode: 'sync' }),
 })
 ```
-
-### Loading state: Use `isPending` from mutations, not `formState.isSubmitting`
-
-**Enforced by ESLint:** `no-restricted-syntax` (error). See `eslint.config.js`. Use `isPending` from the mutation hook.
 
 ### Step form (with Zod)
 
@@ -414,30 +366,6 @@ Step 3: Use PatternFly Modal or existing app component
 Result: Use PatternFly Modal component or extend existing app component
 ```
 
-### Code Readability Enforcement (ESLint)
-
-ESLint enforces readability, type safety, and code quality rules at `error` level. CI will block violations. See `frontend/packages/syntara-ui/eslint.config.js` for the full list of rules and thresholds.
-
-### Zero New Warnings Policy
-
-**CRITICAL: New code must not introduce new ESLint warnings.** Many rules are currently set to `warn` (not `error`) only because pre-existing violations need gradual cleanup. The team is actively working to convert these warnings to errors. Treat every `warn`-level rule as if it were already `error` when writing new code.
-
-- **New files**: Zero warnings. Follow the rule as documented.
-- **Modified files**: Do not increase the warning count. When practical, fix nearby warnings as part of the change.
-- **Never suppress without a reason**: If you must add `eslint-disable`, document why.
-
-Rules currently at `warn` that must still be followed in new code include: `testing-library/no-container`, `react-you-might-not-need-an-effect/*`, and `no-restricted-imports` (icon migration). These will be promoted to `error` once existing violations are resolved.
-
-### Refactoring Strategies When Limits Are Hit
-
-- **Long function** → Extract sub-components, custom hooks, or helper functions
-- **Deep nesting** → Early returns / guard clauses
-- **High complexity** → Split into predicate functions or lookup tables
-- **Many params** → Group into `{ options }` object with a TypeScript type
-- **Large file** → Split into co-located modules (e.g., `utils.ts`, `hooks.ts`, sub-components)
-
----
-
 ## 9. Internationalization (i18n) — Never Compare Display Strings
 
 User-facing strings that will be translated must only be used for display, never in conditional logic.
@@ -550,49 +478,6 @@ if (activity.type === ActivityTypeEnum.CONDITION) {
 if (activity.type === ActivityTypeEnum.CONDTION) {
   // TypeScript error! Property 'CONDTION' does not exist
 }
-```
-
-### Available Enum Values
-
-The codebase provides centralized enum constants in `@syntara/contracts`:
-
-```typescript
-import { ActivityTypeEnum, TriggerTypeEnum, ExecutorTypeEnum, EdgeHandleEnum } from '@syntara/contracts'
-
-// Activity types (v2 — executor types are first-class node types, no 'task' wrapper)
-ActivityTypeEnum.SCRIPT // 'script'
-ActivityTypeEnum.HTTP_REQUEST // 'http_request'
-ActivityTypeEnum.AGENTIC // 'agentic'
-ActivityTypeEnum.AAP_JOB_TEMPLATE // 'aap_job_template'
-ActivityTypeEnum.APPROVAL // 'approval'
-ActivityTypeEnum.CONDITION // 'condition'
-ActivityTypeEnum.LOOP // 'loop'
-ActivityTypeEnum.CONVERGE // 'converge'
-
-// Trigger types
-TriggerTypeEnum.MANUAL_TRIGGER // 'manual_trigger'
-TriggerTypeEnum.SCHEDULED // 'scheduled'
-TriggerTypeEnum.EVENT // 'event'
-TriggerTypeEnum.WEBHOOK_TRIGGER // 'webhook_trigger'
-TriggerTypeEnum.EDA_TRIGGER // 'eda_trigger'
-
-// Executor types (v2 — executor types are the node type directly, no task.executor wrapper)
-ExecutorTypeEnum.SCRIPT // 'script'
-ExecutorTypeEnum.HTTP_REQUEST // 'http_request'
-ExecutorTypeEnum.AGENTIC // 'agentic'
-ExecutorTypeEnum.AAP_JOB_TEMPLATE // 'aap_job_template'
-ExecutorTypeEnum.APPROVAL // 'approval'
-
-// Edge handles
-EdgeHandleEnum.SOURCE // 'source'
-EdgeHandleEnum.TARGET // 'target'
-EdgeHandleEnum.LOOP // 'loop'
-EdgeHandleEnum.DONE // 'done'
-EdgeHandleEnum.END // 'end'
-EdgeHandleEnum.TRUE // 'true'
-EdgeHandleEnum.FALSE // 'false'
-EdgeHandleEnum.APPROVED // 'approved'
-EdgeHandleEnum.REJECTED // 'rejected'
 ```
 
 ### When to Use Enum Constants
@@ -1006,94 +891,9 @@ const isAllowed = (value: number) => allowedValues.has(value)
 
 ---
 
-## 18. No nested React components; stable PatternFly `toggle` / render props (Sonar **typescript:S6478**)
-
-Sonar **typescript:S6478** (_React components should not be nested_): do not declare **function or class components inside** another component's body. A nested definition is a **new component type on every parent render**, which can **reset subtree state** and waste reconciliation work.
-
-**PatternFly `Select`, `Dropdown`, `Popover`, etc.** often require a **`toggle={(toggleRef) => …}`** or **`bodyContent={(hide) => …}`**. You cannot remove that callback, but you **must not** declare `function Inner()` / `const Inner = () => …` **inside** the parent component just to return JSX from it.
-
-**Do instead:** define a **named component at module scope** (same file above the export is fine), pass all dynamic bits as **props**, and return that type from the PF prop:
-
-```tsx
-// ❌ Non-compliant — component type recreated every parent render
-function Parent() {
-  function Toggle(props: { toggleRef: Ref<MenuToggleElement> }) {
-    return <MenuToggle ref={props.toggleRef}>…</MenuToggle>
-  }
-  return <Select toggle={(ref) => <Toggle toggleRef={ref} />} />
-}
-
-// ✅ Compliant — stable element type; PF still receives a toggle render prop
-function ParentMenuToggle(props: Readonly<{ toggleRef: Ref<MenuToggleElement>; label: string }>) {
-  return <MenuToggle ref={props.toggleRef}>{props.label}</MenuToggle>
-}
-
-function Parent() {
-  return <Select toggle={(ref) => <ParentMenuToggle toggleRef={ref} label={label} />} />
-```
-
-Sonar's docs also allow factories in props whose names match **`render*`** (and some **`children`** patterns). PatternFly uses names like **`toggle`**, so **module-scoped** presentational components are the usual fix.
-
-**ESLint:** `react/no-unstable-nested-components` overlaps this theme but often still flags **valid** `(ref) => <ModuleScopedToggle … />` shapes unless **`allowAsProps: true`**, which then **permits** many other "component in prop" patterns Sonar would still reject. This repo therefore relies on **SonarCloud S6478** (and review) rather than enabling that rule globally.
-
----
-
 ## 19. `showSuccess` / `showError` — Sentence Case
 
 The object parameter form (`{ title, description? }`) is enforced by ESLint `no-restricted-syntax` at error level. Use **sentence case** for alert titles ("Workflow created successfully", not "Workflow Created Successfully"). The same applies to `showWarning` and `showInfo`.
-
----
-
-## 20. No Raw HTML Elements for Text Content
-
-Enforced by ESLint rules `syntara/prefer-pf-text-components` and `syntara/prefer-pf-list-components` at error level. Use PF `Content`, `HelperText`, `Label`, `Title` instead of raw `<span>`/`<p>`/`<div>`, and PF `List`/`ListItem` instead of raw `<ul>`/`<ol>`/`<li>`.
-
-**PF Content automatic margin:** PF6 `<Content>` adds automatic margin when rendered as `<p>`, `<small>`, or other block elements. When Content is inside a Flex row, popover header, or other tight layout context, reset it with `margin: 0` via a CSS module class. Prefer a CSS module class over inline `style={{ margin: 0 }}`.
-
----
-
-## 21. `useMemo` for Derived Data in Custom Hooks
-
-When a custom hook computes derived data (maps, sorted arrays, filtered lists) from query results, wrap the computation in `useMemo`. Without it, the derived data gets a new reference on every render, causing unnecessary re-renders in consumers.
-
-```typescript
-// ❌ BAD — new Map and sorted array on every render
-export function useResourceActions() {
-  const { data } = accessClient.useQuery('get', '/authz/resource-actions')
-  const ra = data?.resource_actions ?? {}
-  const resourceTypes = Object.keys(ra).sort()
-  const actionsByResource = new Map(Object.entries(ra))
-  return { resourceTypes, actionsByResource }
-}
-
-// ✅ GOOD — stable references when data hasn't changed
-export function useResourceActions() {
-  const { data } = accessClient.useQuery('get', '/authz/resource-actions')
-  const { resourceTypes, actionsByResource } = useMemo(() => {
-    const ra: Record<string, string[]> = data?.resource_actions ?? {}
-    return {
-      resourceTypes: Object.keys(ra).sort(),
-      actionsByResource: new Map(
-        Object.entries(ra)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => [k, [...v].sort((a, b) => a.localeCompare(b))])
-      ),
-    }
-  }, [data])
-  return { resourceTypes, actionsByResource }
-}
-```
-
-**When to use `useMemo`:**
-
-- The hook transforms query data into a different shape (map, sorted array, filtered list)
-- The hook creates new object/array references that consumers would compare by identity
-- Multiple consumers share the hook and would all re-render on reference changes
-
-**When NOT to use `useMemo`:**
-
-- Simple pass-through of query data (already referentially stable from React Query)
-- Primitive return values (strings, numbers, booleans — identity-stable by nature)
 
 ---
 
@@ -1363,41 +1163,6 @@ return groups.map(([id, { credentials }]) => {
 **Enforced by ESLint:** `no-restricted-syntax` (error) for `aria-label` on `<span>`. See `eslint.config.js`. Still flag `aria-label` on a generic `<div>` in review — that selector is span-only. Use `aria-label` on buttons, inputs, widgets, landmarks, images, or iframes.
 
 **Reference:** [MDN aria-label](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label).
-
----
-
-## 28. Never Use `eslint-disable` -- Fix the Code Instead
-
-**Do not add `eslint-disable`, `eslint-disable-next-line`, or `eslint-disable-line` comments to new or modified code.** Every lint rule exists to catch a real problem. The correct response to a lint violation is to fix the code so the rule passes, not to silence the rule.
-
-This applies to **all** rules without exception: `jsx-a11y/*`, `react-hooks/*`, `testing-library/*`, `@typescript-eslint/*`, `sonarjs/*`, and every other configured rule.
-
-```typescript
-// ❌ BAD — suppressing instead of fixing
-// eslint-disable-next-line testing-library/no-node-access
-const wrapper = container.querySelector('.pf-v6-c-file-upload')
-
-// ❌ BAD — suppressing an a11y rule introduces real accessibility bugs
-// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- prevent toggle
-<div onClick={handleClick}>
-
-// ❌ BAD — suppressing type safety rules hides real type errors
-// eslint-disable-next-line @typescript-eslint/no-unsafe-return
-return mockStore()
-
-// ✅ GOOD — fix the code so the rule passes
-const wrapper = screen.getByRole('group', { name: 'File upload' })
-<button type="button" onClick={handleClick}>
-return mockStore() as ReturnType<typeof createStore>
-```
-
-**When a lint rule fires:**
-
-1. **Understand what the rule protects** (accessibility, type safety, testing quality, code complexity)
-2. **Fix the code**: restructure markup, use semantic HTML, add proper types, extract functions, use PatternFly components
-3. **If the violation is in a third-party component** (e.g., PatternFly renders no accessible role), file an upstream issue and find a workaround that does not suppress the rule (e.g., use a different query, wrap in a labeled container)
-
-**Pre-existing suppressions** in the codebase are technical debt being cleaned up. Do not add new ones. When modifying a file that already has suppressions, remove them if the fix is straightforward.
 
 ---
 
@@ -1687,35 +1452,6 @@ type SynListPanelTabContextValue = { ... }
 
 ---
 
-## 33. No `// TODO` Comments in Shipped Code
-
-Do not ship `// TODO`, `// FIXME`, `// HACK`, or `// XXX` comments in PRs. These represent deferred work that should be tracked in an issue, not buried in source code where it is invisible to project management and will rot.
-
-```typescript
-// ❌ BAD — deferred work hidden in code
-// TODO: Replace with generated type once switch schema is added to the OpenAPI spec bundle
-export type SwitchConfig = { cases: Array<{ label: string }> }
-
-// ✅ GOOD — use the best type available now, track the follow-up in an issue
-/** Switch step configuration. Uses inline type until the OpenAPI spec includes the switch schema (#XXXXX). */
-export type SwitchConfig = { cases: Array<{ label: string }> }
-```
-
-**Why:**
-
-- TODOs in code are invisible to sprint planning and backlog grooming
-- They accumulate silently and never get addressed
-- They signal incomplete work shipping to production
-- They make it unclear whether the PR is actually done
-
-**What to do instead:**
-
-1. If the work is needed before the PR can ship, do it now
-2. If the work is a genuine follow-up, create an issue and reference it in a brief inline comment (e.g., `// Inline type until #12345 adds generated schema`)
-3. If the work is aspirational ("it would be nice to..."), do not add a comment at all
-
----
-
 ## 34. Use `<Link>` for Navigation, `<Button>` for Actions
 
 **For in-app route changes, always use `<Link>` from the router.** Never use `<Button onClick={() => navigate(...)}>` or `<a href="...">`. A raw `<a>` with `href` bypasses the router and causes a full page reload.
@@ -1862,48 +1598,9 @@ if (isNotFound) {
 
 Look at sibling pages in the same route directory. If `IdentityProviderDetail.tsx` uses `<SynEmptyState>` for its not-found state, the new `EditGroupMapping.tsx` in the same directory must match that pattern -- not introduce raw text.
 
-## 37. Browser Tab Titles -- `SynPageTitle`
-
-Every top-level page component (default export with an `<SynPage>` render) must render `<SynPageTitle>` as the first child of `<SynPage>`. It renders a `<title>` built with `toPageTitle`, and React 19 hoists it to `<head>` automatically. ESLint (`syntara/require-page-title`) fails route files that render no title; placement as the first child is a review check.
-
-```tsx
-import { SynPageTitle } from '../../components/SynPageTitle'
-
-export default function Workflows() {
-  return (
-    <SynPage>
-      <SynPageTitle segments={['Workflows']} />
-      <SynPageHeader title="Workflows" ... />
-    </SynPage>
-  )
-}
-```
-
-- **Static pages**: pass a string literal — `segments={['Credentials']}`
-- **Dynamic pages**: pass the entity name — `segments={[integration.name]}` (null/undefined/blank segments are dropped)
-- **Loading/error states**: use a static fallback — `segments={['Integration']}`
-- **Multi-segment pages**: `segments={['admin', 'Users']}` → `admin | Users | Syntara`
-- Call `toPageTitle` directly only when you need the title string itself rather than a rendered `<title>`
-
 ## 38. React 19 Ref Patterns — No `forwardRef`; Prefer Ref Cleanup Functions
 
 React 19 passes `ref` as a regular prop. Prefer the patterns below for all new and migrated code. See the [React 19 release notes](https://react.dev/blog/2024/12/05/react-19#ref-as-a-prop) and [cleanup functions for refs](https://react.dev/blog/2024/12/05/react-19#cleanup-functions-for-refs).
-
-### Ref as a prop (do not use `forwardRef`)
-
-```tsx
-// ❌ BAD — React 19 makes forwardRef unnecessary
-export const SynPanel = forwardRef<HTMLDivElement, SynPanelProps>(function SynPanel(props, ref) {
-  return <Panel ref={ref} {...props} />
-})
-
-// ✅ GOOD — accept ref as a regular prop
-export function SynPanel({ ref, ...props }: SynPanelProps & { ref?: Ref<HTMLDivElement> }) {
-  return <Panel ref={ref} {...props} />
-}
-```
-
-For imperative handles, keep `useImperativeHandle` and still take `ref` as a prop (see `ExpandableCodeEditor`).
 
 ### Ref callback cleanup functions
 
@@ -1932,22 +1629,6 @@ const scrollRef = useCallback((node: HTMLElement | null) => {
 Wrap callback refs that return cleanups in `useCallback`. A new function identity each render makes React run the previous cleanup and re-attach listeners even when the DOM node is unchanged.
 
 `useScrollOverflow` is the reference implementation for multi-node setup with stable ref cleanups.
-
-## 39. React 19 Context — Prefer `use(Context)` Over `useContext`
-
-React 19's [`use`](https://react.dev/reference/react/use) reads context (and other reactive values). Prefer `use(Context)` over `useContext(Context)` for all new and migrated code.
-
-```tsx
-// ❌ BAD — legacy useContext
-import { useContext } from 'react'
-const value = useContext(AlertContext)
-
-// ✅ GOOD — React 19 use()
-import { use } from 'react'
-const value = use(AlertContext)
-```
-
-`use(Context)` is the standard for reading React context in this codebase. Keep using domain hooks that wrap it (`useAlerts`, `useBrand`, `useDocLink`, etc.) — migrate the implementation inside those hooks, not every call site that already goes through a hook.
 
 ## 40. React 19 Optimistic UI — `useOptimistic` for Async Mutations
 
@@ -1996,34 +1677,3 @@ Reference implementation: `useOptimisticCredentialEnabled` (credentials list ena
 **When displaying multiple items in an alert or toast body, render a `ReactNode` list, not `array.join('\n')`.** Browsers collapse `\n` in HTML, so joined warnings appear on one line. `showAlert` / `showWarning` `description` already accepts `ReactNode`. Use a **module-scoped** helper (not nested in the caller) that renders PatternFly `List` / `ListItem` — not a raw `<ul>` or inline `style`.
 
 ---
-
-## 43. Do Not Write Barrel Files
-
-**A barrel file is a file that only re-exports things from other files.** Example:
-
-```ts
-// index.ts — this is a barrel file
-export { foo } from './foo'
-export { bar } from './bar'
-export { baz } from './baz'
-```
-
-**Do not create new barrel files in `src/`** — production code that ships to users. Barrel files cause two problems there:
-
-1. They load many modules that the browser may not need. This slows down page loads.
-2. They hide where a value actually comes from. It is harder to find the real source file.
-
-Import directly from the file that defines the value:
-
-```ts
-// Do this
-import { foo } from './foo'
-import { bar } from './bar'
-
-// Not this
-import { foo, bar } from './index'
-```
-
-**Enforcement:** `barrel-files/avoid-barrel-files` is set to `error` in `eslint.config.js`, scoped to `src/**/*.{ts,tsx}` only. It fires when a file has more than 3 re-exports and few or no local declarations of its own. New or changed `src/` code must pass this rule.
-
-**This rule does not apply to `e2e/` or other non-production directories.** The tree-shaking, bundle-size, and circular-dependency concerns that motivate this rule are about code shipped to users; they don't apply to test-only helpers, where a grouped re-export can be a reasonable convenience. If you need to group many related helpers for import convenience in `src/`, don't use a barrel file there — ask the reviewer for the best pattern for that specific case first.

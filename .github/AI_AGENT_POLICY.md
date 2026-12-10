@@ -116,7 +116,6 @@ files below.
 
 | Skill | Why public |
 | --- | --- |
-| `frontend-specialist` | Stack and workflow for this codebase |
 | `frontend-coding-standards` | Patterns the code must follow |
 | `frontend-patternfly-ux` | UX conventions for this UI |
 | `frontend-testing-guidelines` | Vitest / accessibility |
@@ -124,7 +123,6 @@ files below.
 | `frontend-run-e2e` | How to **run** E2E tests, including never printing secrets |
 | `frontend-review-pr` | Review checklist and self-review |
 | `frontend-build-ui-feature` | Feature wizard (tracker-neutral) |
-| `frontend-library-references` | Public `llms.txt` URLs |
 | `frontend-a11y-audit` | Registry axe sweep plus manual WCAG audits beyond axe-core (keyboard, media matrix, semantics, bug drafting) |
 | `backend-fix-api-spec-drift` | Public OpenAPI workflow |
 
