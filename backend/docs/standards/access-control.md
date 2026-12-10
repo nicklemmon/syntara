@@ -40,32 +40,14 @@ async def list_credentials(
 
 `tests/unit/api/test_auth_compliance.py` automatically discovers all registered API endpoints and validates each has an RBAC dependency (`PermissionChecker`, `VisibilityFilter`, or `ProjectScopeFilter`).
 
-### How it works
-
-1. Creates a lightweight FastAPI app with router discovery (no DB or Docker needed)
-2. Iterates all `APIRoute` instances, skipping infrastructure paths (`/healthz/*`, `/metrics`, etc.)
-3. Inspects each route's dependency tree for RBAC types
-4. Routes without RBAC must be in one of two exclusion lists:
-   - `AUTHENTICATED_EXCLUSIONS` — requires JWT, no RBAC (e.g. reference data catalogs, AAP proxy)
-   - `PUBLIC_EXCLUSIONS` — no authentication at all (e.g. login, OIDC, webhooks)
-
 ### Tests
 
-| Test | What it checks |
 |------|---------------|
-| `test_all_endpoints_have_rbac` | Every route has RBAC or is in an exclusion list |
-| `test_authenticated_exclusions_actually_require_authn` | Routes in `AUTHENTICATED_EXCLUSIONS` actually require a JWT |
-| `test_public_exclusions_are_actually_public` | Routes in `PUBLIC_EXCLUSIONS` do NOT require a JWT |
-| `test_no_stale_exclusions` | No exclusion entries for routes that no longer exist or now have RBAC |
 
 ### Adding a new endpoint
 
 1. Add `PermissionChecker` or `VisibilityFilter` — the test passes automatically
 2. If RBAC is not applicable, add the route to `tests/unit/api/auth_exclusions.yml` under `authenticated` or `public` with a justification — this will be reviewed in the PR
-
-### CI integration
-
-The compliance tests run as part of `make test-unit` and `make test-coverage`. They are unit tests (no Docker/DB) and take ~0.1s.
 
 ## Key Source Files
 

@@ -49,41 +49,11 @@ Source: `StreamClient` in `src/syntara/core/cache/`.
 
 ## TTL Management
 
-All streams have automatic TTL-based expiration:
-
-- Default: 24 hours (`cache_stream_ttl_seconds`)
-- TTL is reset on each `publish()`
-- Streams expire after inactivity period
-- No manual TTL management required
-
-For workflows/executions:
-
-- Publish events as they occur
-- TTL resets with each event
-- Active streams persist indefinitely
-- Completed streams expire after 24h of inactivity
+Streams expire after `cache_stream_ttl_seconds` of inactivity; every `publish()` resets the TTL.
 
 ## Data Serialization
 
-StreamClient handles serialization automatically:
-
-- Input: Python dict
-- Storage: JSON-encoded string in `data` field
-- Output: Deserialized dict with `event_id` injected
-
-Never manually serialize/deserialize. Trust the abstraction.
-
-Event structure:
-
-```python
-# Published data
-{"user_id": "123", "action": "login"}
-
-# Retrieved data (event_id added automatically)
-{"user_id": "123", "action": "login", "event_id": "1704103200000-0"}
-```
-
-The `event_id` field enables client-side resumption from last processed event.
+`StreamClient` (`src/syntara/core/cache/stream.py`) JSON-encodes events and injects `event_id` on read; publish plain dicts.
 
 ## Error Handling
 
@@ -99,8 +69,6 @@ except RedisConnectionError:
     # Retry or fail gracefully
 ```
 
-`BaseRedisClient` and its subclasses wrap network errors as `RedisConnectionError`.
-
 ### Stream Not Found
 
 ```python
@@ -115,10 +83,6 @@ except ResponseError as e:
 ```
 
 Use `info()` to check existence without raising exceptions.
-
-### Malformed Events
-
-Malformed events (invalid JSON) are logged and skipped during iteration. StreamClient logs via structlog but does not raise exceptions.
 
 ## Testing with Redis
 
@@ -185,52 +149,11 @@ Redis is ephemeral cache only. Plan for data loss after TTL expiration.
 
 ## Performance Considerations
 
-### Batch Reading
-
-StreamClient uses batching internally:
-
-- `count=100` events per `XREAD` call (default)
-- `block_ms=1000` blocking timeout (default)
-- Automatically aggregates batches for iteration
-
-Override only if profiling shows bottlenecks:
-
-```python
-async for event in client.events(stream_id, count=500, block_ms=5000):
-    process(event)
-```
-
-### Concurrent Access
-
-Redis Streams support multiple concurrent readers and writers:
-
-- Multiple publishers to same stream: safe
-- Multiple readers on same stream: safe
-- Each reader sees all events independently
-- No coordination required
-
-### Replay Limits
-
-Replay is capped at 1000 events internally to prevent memory exhaustion:
-
-```python
-async for event in client.events(stream_id, replay=5000):
-    # Only replays last 1000 events (capped internally)
-    pass
-```
-
-For large replays, use pagination with `start_id`.
+Batch size, blocking timeout and the replay cap are `StreamClient` defaults; override them only when profiling shows a bottleneck.
 
 ## Backend Compatibility
 
-StreamClient is abstracted to support Redis-compatible backends:
-
-- Redis
-- KeyDB
-- Dragonfly
-- Valkey
-
-Implementation uses `redis-py` async client. No backend-specific features are used.
+Use only commands that Redis-compatible backends (KeyDB, Dragonfly, Valkey) share.
 
 ## Tooling vs Convention
 

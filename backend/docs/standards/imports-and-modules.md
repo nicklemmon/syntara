@@ -4,51 +4,7 @@ This document defines standards for Python imports and module structure in the S
 
 ## Import Ordering
 
-All Python files must organize imports in three sections, each alphabetically sorted:
-
-```python
-# 1. Standard library imports
-import asyncio
-import json
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, ClassVar
-from uuid import UUID
-
-# 2. Third-party package imports
-import httpx
-import structlog
-from fastapi import FastAPI, HTTPException, Request, status
-from pydantic import ConfigDict, ValidationError
-from sqlalchemy import BigInteger, String, Text, text
-from sqlmodel import Column, DateTime, Field, Index
-
-# 3. Local syntara imports (organized by domain, alphabetically)
-from syntara.agent_orchestrator.models.agent_state import AgentState
-from syntara.core.config.base import get_settings
-from syntara.core.models import User, UserRole
-from syntara.workflows.models import Execution, ExecutionStatus, Workflow
-```
-
-**Rules:**
-
-- Blank line separates each section
-- Within each section: alphabetical order by module path
-- Group `import` statements before `from ... import` statements within each section
-- Local syntara imports are sorted alphabetically by full module path (e.g., `syntara.agent_orchestrator` before `syntara.core`)
-- No arbitrary grouping or domain-specific subsections within the local import block
-
-**Tooling Enforcement:**
-
-This is automatically enforced by `make format` via Ruff with isort (I) rules enabled:
-
-```toml
-[tool.ruff.lint]
-select = ["ALL"]  # Includes isort (I) rules
-```
-
-Violations of import order will be caught by `make lint` and auto-fixed by `make format`.
+Ruff (`I` rules) enforces import order; `make format` fixes it.
 
 ## Native Import Order: regopy Loads First
 
@@ -57,11 +13,6 @@ Violations of import order will be caught by `make lint` and auto-fixed by `make
 **Mechanism:** regopy's native library (`librego_shared.so`, from rego-cpp) statically links the snmalloc allocator and wrongly exports `operator new`/`operator delete` with default visibility. Whichever native library loads first wins the libstdc++ allocator symbol bindings for the whole process. When greenlet (pulled in by SQLAlchemy async) or temporalio's Rust bridge loads before regopy, allocations and frees inside rego evaluations cross two allocators and every `Interpreter.query()` permanently leaks ~69 KB of native memory — about 2.5 MB per cache-missing authorization request, which OOM-killed the backend (2 Gi limit) under E2E load. With regopy loaded first, the same workload leaks ~0.1 KB per evaluation.
 
 **Guards, in order of firing:**
-
-1. **The preload itself** (`src/syntara/__init__.py`) — guarded `import regopy`. Only two failures are tolerated and recorded in `syntara._REGOPY_PRELOAD_ERROR`: regopy not installed, and the known UBI E2E-image gap where `libatomic.so.1` is missing (PR #560). Any other loader failure raises immediately.
-2. **Startup tripwire** (`syntara/authz/evaluator.py`) — `RegoEvaluator.start()` logs a WARNING if greenlet or temporalio's Rust bridge (`temporalio.bridge.temporal_sdk_bridge`) ended up before regopy in `sys.modules` insertion order, including the recorded preload error.
-3. **Unit tests** (`tests/unit/authz/test_regopy_import_order.py`) — subprocess tests assert the preload order and both guard branches.
-4. **Leak canary** (`tests/integration/authz/test_regopy_leak_canary.py`) — measures RSS growth over 800 in-app evaluations; a regression fails at ~55 MB against a 25 MB threshold.
 
 ## `__init__.py` Conventions
 

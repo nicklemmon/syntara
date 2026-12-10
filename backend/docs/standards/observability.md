@@ -396,26 +396,7 @@ def recorder() -> MetricsRecorder:
 
 ## Component Label Registry
 
-Valid component labels are defined in `src/syntara/metrics/types.py`:
-
-```python
-COMPONENT_LABELS: dict[str, str] = {
-    "api_service": "api_service",
-    "workflow_engine": "workflow_engine",
-    "temporal_worker": "temporal_worker",
-    "execution_service": "execution_service",
-    "invocation_service": "invocation_service",
-    "routing_service": "routing_service",
-    "tool_manager": "tool_manager",
-    "database": "database",
-    "system_wide": "system_wide",
-}
-```
-
-When adding a new component:
-1. Add to `COMPONENT_LABELS`
-2. Update metrics map if needed
-3. Use consistently across all metrics for that component
+Add new component labels to `COMPONENT_LABELS` in `src/syntara/metrics/types.py`; do not invent labels inline.
 
 ## Request IDs
 

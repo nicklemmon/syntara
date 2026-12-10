@@ -107,8 +107,6 @@ class ApprovalNotFoundError(ApprovalError):
 
 The string path is resolved via `importlib` at registration time. This avoids circular imports between `exceptions.py` and `error_handlers.py`. Do **not** import handler functions directly — use string references exclusively.
 
-All decorated exceptions are automatically registered when `register_exceptions(app)` is called during app initialization.
-
 For third-party exceptions that cannot be decorated, use manual registration in `main.py`:
 
 ```python
@@ -237,8 +235,6 @@ from syntara.core.utils.retry import retry_with_backoff
 async def call_llm(invocation_id: str, turn_id: str) -> str:
     ...
 ```
-
-Backoff formula: `initial * (growth_factor ** attempt)`, capped at `max_backoff`, with ±10% jitter. Configuration via `AdapterRetrySettings` in settings.
 
 ## Tooling vs Convention
 

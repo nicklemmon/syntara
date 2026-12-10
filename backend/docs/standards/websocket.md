@@ -21,35 +21,6 @@ Source: `src/syntara/core/websocket/`.
 
 ## Connection Lifecycle
 
-### State Transitions
-
-Connections follow this lifecycle (ConnectionState enum):
-
-```
-CONNECTING -> ACTIVE -> CLOSED
-              |
-              v
-           RECONNECTING -> ACTIVE
-```
-
-- `CONNECTING` - Initial handshake in progress
-- `ACTIVE` - Successfully connected, consuming events
-- `RECONNECTING` - Temporary disconnect, attempting reconnection
-- `CLOSED` - Connection terminated
-
-### Health Monitoring
-
-The lifecycle manager (singleton) provides:
-
-- Health checks via activity tracking and periodic stale-connection cleanup (intervals in `WebSocketConfig`)
-- Multi-client support (multiple connections per resource)
-- Channel-based grouping
-- Extensible metadata support
-
-Activity timestamps are updated on:
-- Message send
-- Message receive (including invalid messages that trigger validation errors)
-
 ### Manager Usage
 
 Use `get_connection_lifecycle_manager()` to access the singleton:
@@ -76,21 +47,6 @@ manager.update_activity(lifecycle_conn_id)
 
 # Remove on disconnect
 manager.remove_connection(lifecycle_conn_id, reason="normal_close")
-```
-
-### Background Monitoring
-
-Start monitoring in application startup:
-
-```python
-manager = get_connection_lifecycle_manager()
-manager.start_monitoring()
-```
-
-Stop in shutdown:
-
-```python
-manager.stop_monitoring()
 ```
 
 ## Message Format Conventions
@@ -343,9 +299,6 @@ Template methods:
 - `create_session_state()` (required) - Validate request, create per-connection state
 - `get_stop_condition()` (required) - Define when to stop streaming
 - `get_resource_id()` (required) - Return resource ID for lifecycle manager
-- `wait_for_stream_ready()` (optional) - Wait for stream creation
-- `get_replay_parameters()` (optional) - Custom replay logic
-- `get_connection_metadata()` (optional) - Additional metadata for lifecycle manager
 
 Replay parameters:
 - `last_event_id` takes precedence (resume from specific event)
@@ -361,39 +314,7 @@ Use the constants in `src/syntara/core/websocket/close_codes.py`.
 
 ### Exception Handling
 
-Custom exceptions in `syntara.core.websocket.exceptions`:
-
-```python
-from syntara.core.websocket.exceptions import StreamingValidationError
-from syntara.core.websocket.close_codes import INTERNAL_ERROR
-from syntara.core.models.error import ErrorData
-
-# Raise in validation methods
-error_data = ErrorData(
-    type="https://api.example.com/errors/resource-not-found",
-    title="Invocation Not Found",
-    detail=f"Invocation {invocation_id} does not exist",
-    code="INVOCATION_NOT_FOUND",
-    retryable=False,
-    instance=f"/invocations/{invocation_id}"
-)
-raise StreamingValidationError(error_data, INTERNAL_ERROR)
-```
-
-StreamingValidationError:
-- Caught by BaseWebSocketStreamingHandler
-- Error event sent to client before close
-- Connection closed with specified close code
-
-EventsExpiredError:
-- Events expired from Redis stream (TTL exceeded)
-- Automatically formatted with RFC 9457 structure
-- Closed with NORMAL_CLOSURE
-
-WaitForStreamTimeoutError:
-- Timeout waiting for stream creation
-- Closed with INTERNAL_ERROR
-- Retryable error
+Raise the exceptions in `syntara.core.websocket.exceptions`; `BaseWebSocketStreamingHandler` turns them into an RFC 9457 error event and the matching close code.
 
 ## Custom Hooks
 
@@ -498,31 +419,10 @@ async with StreamClient() as client:
 Event IDs:
 - Redis stream ID in format "timestamp-sequence" (e.g., "1234567890-0")
 - Used for resumption via `last_event_id` parameter
-- Returned by `publish()` call
 
 ### Consuming Events
 
-Use StreamClient.events() for iteration:
-
-```python
-async with StreamClient() as client:
-    async for event in client.events(
-        stream_id=stream_id,
-        start_id="0-0",  # Start from beginning
-        replay=None,  # Or number of events to replay
-        should_stop=lambda e: e.get("event_type") == "completion",
-        block_ms=1000,  # Block for 1 second waiting for new events
-        count=10  # Read up to 10 events per iteration
-    ):
-        await websocket.send_json(event)
-```
-
-Parameters:
-- `start_id` - Stream position ("0-0" start, "$" only new, specific ID to resume)
-- `replay` - Number of events to replay from end (mutually exclusive with start_id)
-- `should_stop` - Callback to determine when to stop consuming
-- `block_ms` - How long to block waiting for new events (0 = non-blocking)
-- `count` - Max events per iteration
+Consume with `StreamClient` (`src/syntara/core/cache/stream.py`); resume from `last_event_id` when the client sends one.
 
 ### Stream Naming Convention
 
@@ -622,36 +522,9 @@ async def test_before_receive_custom_validation():
     assert "blocked prefix" in exc.value.message
 ```
 
-Test fixtures commonly needed:
-- `test_cache` - Redis instance for StreamClient
-- `test_db` - PostgreSQL for database models
-- `test_stream` - Fixture providing stream_id with auto-cleanup
-- `populated_stream` - Pre-populated stream with test events
-
 ## Bootstrap and Auto-Discovery
 
-WebSocket endpoints are automatically discovered and registered at application startup.
-
-### Router Setup
-
-Source: router setup in `src/syntara/api/main.py`.
-
-### Discovery Process
-
-1. Scans `src/syntara/{component}/ws/*.py` for handler files
-2. Derives spec paths using convention: `schemas/{component}/websocket-{handler}.{yaml|yml|json}`
-3. Validates handler/spec pairing (fail-fast if either is missing)
-4. Loads AsyncAPI specs
-5. Merges specs if component has multiple handler files
-6. Creates endpoints via endpoint factory
-7. Registers routes with FastAPI router
-8. Runs validation interceptors
-
-Validation includes:
-- Channel names follow snake_case convention
-- All `handle_*` and `on_connect_*` functions have corresponding channels
-- All channels have corresponding handler functions (warning)
-- No duplicate channels across specs in same component
+Handlers in `src/syntara/{component}/ws/*.py` are discovered at startup and must pair with `schemas/{component}/websocket-{handler}.yaml`; startup fails if either side is missing.
 
 ## Channel Naming Conventions
 
@@ -717,11 +590,3 @@ count = manager.get_active_connection_count_for_resource(invocation_id)
 - Error event format (RFC 9457 Problem Details in `data` field)
 - Stream naming convention (`{resource_type}:{resource_id}:events`)
 - Template method overrides in `BaseWebSocketStreamingHandler`
-
-## Reference
-
-| File | Purpose |
-|---|---|
-| `schemas/` | AsyncAPI spec files per component |
-
-Generated By: Claude Code (Claude Opus 4.6)

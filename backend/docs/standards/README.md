@@ -38,16 +38,6 @@ These existing documents define core standards and should be consulted first:
 | [Locks](locks.md) | Thread safety, lock types, best practices, state machines, protected counters, testing |
 | [Questions](questions.md) | Open questions, inconsistencies, areas needing investigation |
 
-### Tooling Configuration (enforces standards)
-
-| File | What it enforces |
-|------|-----------------|
-| `pyproject.toml` | Ruff rules (ALL), mypy strict mode, pytest config, coverage thresholds, Vulture config |
-| `.pre-commit-config.yaml` | Formatting, type checking, conventional commits, YAML, requirements sync |
-| `.github/workflows/ci.yml` | CI gates: pre-commit, dead code check, cycle detection, tests (3.12 + 3.13 + 3.14), migration checks, coverage, E2E |
-| `sonar-project.properties` | SonarCloud code quality scanning |
-| `renovate.json` | Automated dependency updates (weekly, in-range-only) |
-
 ## How to Use These Standards
 
 **For AI agents:** AGENTS.md references this directory. When working on Syntara, consult the relevant standard before making changes. Standards define what the codebase expects — follow them unless there's a documented reason to deviate.

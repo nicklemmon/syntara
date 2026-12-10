@@ -94,19 +94,6 @@ worker.start()       # launches asyncio background task
 await worker.stop()  # cancels task, runs cleanup
 ```
 
-### Cross-Instance Coordination
-
-When `coordinate=True` (default), the worker acquires a PostgreSQL transaction-level advisory lock (`pg_try_advisory_xact_lock`) before each cycle. This ensures only one application process runs the callback per cycle across all replicas.
-
-Set `coordinate=False` for tasks that must run in every process (e.g., per-process connection cleanup).
-
-### Lifecycle
-
-- `start()` is idempotent — calling it multiple times is safe
-- `stop()` cancels the background task and runs the optional cleanup callback
-- Cycle errors are logged but do not stop the worker
-- Cancellation during backoff sleep is handled gracefully
-
 ### Active Workers
 
 Find current workers with `grep -rn "PeriodicWorker(" src/syntara`.

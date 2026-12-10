@@ -27,13 +27,7 @@ Run `make help` for the spec targets.
 
 ## Pre-commit Hooks
 
-These hooks run automatically on commit (and in CI via the `pre-commit` job):
-
-| Hook | Behaviour |
 |------|-----------|
-| `backend-api-spec-bundle` | Runs when backend YAML/Python changes; regenerates the bundled spec before commit |
-| `backend-api-spec-drift` | Runs when backend `.py` files change; invokes `make api-spec-drift` to compare the committed spec to the live FastAPI schema; **blocking** |
-| `backend-check-openapi-breaking` | Runs when `openapi.yaml` changes; compares against `devel` and blocks on breaking changes |
 
 ### OpenAPI info.version updates
 
@@ -98,13 +92,7 @@ GitHub has no native per-label permission; the shared authorization workflow enf
 
 ## CI Checks
 
-The **blocking** CI jobs check for spec drift and bundle freshness for both the full and public specs via `make api-spec-bundle-all` and `make api-spec-drift-all`. A PR that introduces spec drift will fail CI until the committed specs are updated via `make api-spec-bundle-all`.
-
 Run `make api-spec-drift-all` locally to reproduce the same check.
-
-`make api-spec-validation` also runs in CI and validates spec conventions (see below).
-
-When `openapi.yaml` changes, CI also runs a contract regeneration check (informational): if `frontend/packages/syntara-contracts/src/` is not updated in the same PR, run `make gen-contracts` from the repo root and commit the result. For spec-only changes with no type impact, add `no-contract-regen: <justification>` to the PR description.
 
 ## OpenAPI Sub-spec Conventions
 
@@ -154,22 +142,12 @@ Each domain sub-spec MUST have a corresponding router module:
 
 Example of an existing remapping: the `executions` schema domain maps to the `workflows` Python package, implemented at `src/syntara/workflows/executions_router.py`.
 
-### Component Name Collisions
-
-The bundler enforces:
-
-- **Path collisions** — the same path defined in two sub-specs → hard error; rename one
-- **Component name collisions with different definitions** → hard error; rename one
-- **Security schemes** — shared across all sub-specs; deduplicated silently (first definition wins)
-- **Identical component definitions** — silently deduplicated (fine to share)
 
 ## Public Spec
 
 The public spec (`openapi-public.yaml`) matches the runtime API spec served at `/api_docs/v1/openapi.json`. It excludes internal domains listed in `_INTERNAL_DOMAINS` in `tools/bundle_openapi.py` (currently `internal_metrics`). Internal endpoints use the `/_internal/` path prefix and are registered with `include_in_schema=False` in the runtime app.
 
 Use `make api-spec-bundle-public` to regenerate, or `make api-spec-bundle-all` to regenerate both specs together. CI runs `api-spec-bundle-all` and `api-spec-drift-all` to check both.
-
-Compliance tests in `tests/unit/api/compliance/test_public_spec_no_internal_endpoints.py` verify that no `/_internal/` paths, internal tags, internal-only schemas, or internal operationIds appear in the public spec.
 
 ## AsyncAPI / WebSocket Spec Conventions
 
@@ -220,37 +198,6 @@ workflows = syntara_api.workflows.list(
 )
 ```
 
-### Supported Operators
-
-| Operator | Usage | Description |
-|----------|-------|-------------|
-| `eq` | `field=value` or `field__eq=value` | Exact match (default) |
-| `contains` | `field__contains=value` | Case-sensitive substring |
-| `starts_with` | `field__starts_with=value` | Prefix match |
-| `gt` | `field__gt=value` | Greater than |
-| `gte` | `field__gte=value` | Greater than or equal |
-| `lt` | `field__lt=value` | Less than |
-| `lte` | `field__lte=value` | Less than or equal |
-
-### Automatic Type Conversion
-
-The filter builder automatically converts Python types to API-compatible strings:
-
-```python
-from datetime import UTC, datetime, date
-from uuid import UUID
-
-filters = build_filters(
-    is_enabled=True,                          # → "true"
-    created_at__gte=date(2025, 1, 1),        # → "2025-01-01"
-    updated_at__lt=datetime.now(UTC),        # → "2025-01-15T10:30:00+00:00"
-    workflow_id=UUID("..."),                 # → string representation
-    name__contains=None                       # → skipped
-)
-```
-
-**Note:** Naive datetimes (without timezone) are supported but discouraged. Always use timezone-aware datetimes: `datetime.now(UTC)` or `datetime.now(tz=UTC)`.
-
 ### Label Filtering
 
 Use the `labels__` prefix for filtering by labels:
@@ -295,12 +242,7 @@ except FilterError as e:
 
 ### Which Endpoints Support Filtering?
 
-Any endpoint that accepts an `additional_params` parameter supports these filter utilities, including:
-
-- **List endpoints**: `workflows.list()`, `executions.list()`, `credentials.list()`, etc.
-- **Get endpoints with filters**: `executions.get()`, `invocations.list()`, etc.
-
-Check the endpoint's method signature - if it has `additional_params`, you can use `build_filters()`.
+A generated client method supports filters when its signature has `additional_params`.
 
 ### Examples
 

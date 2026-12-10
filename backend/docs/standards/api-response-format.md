@@ -22,8 +22,6 @@ All list/collection endpoints return a `ResourcesResponse[T]`:
 | `prev` | `str \| null` | Opaque cursor for the previous page |
 | `total` | `int \| null` | Total count (only present when `include_total=true`) |
 
-The response model is defined generically in `syntara.core.models.pagination`:
-
 ```python
 class ResourcesResponse[T](ResourcesResponseBase):
     resources: list[T]
@@ -86,22 +84,13 @@ Cursors are opaque Base64-encoded JSON tokens. Clients must not parse or constru
 
 The `sort_field`, `sort_direction`, and `sort_value` fields are only present when the client requests a non-default sort. They store the boundary item's sort column value so the next page fetch can use keyset comparison on the custom sort field.
 
-### N+1 Fetch Pattern
-
-The pagination implementation fetches `limit + 1` items to definitively detect whether more pages exist, then trims the response to `limit` items. This avoids an extra count query.
-
 ### Stable Ordering
 
 The resource `id` is always appended as a tiebreaker to the sort order. This prevents duplicate or missing items when multiple resources share the same sort value (e.g., identical `created_at` timestamps). Without a deterministic tiebreaker, cursor boundaries between items sharing the same sort value would be ambiguous, causing items to appear on multiple pages or be skipped entirely.
 
 ## Constants
 
-Defined in `syntara.core.constants`:
-
-| Constant | Value | Description |
-|---|---|---|
-| `MAX_ITEMS_PER_PAGE` | 100 | Absolute maximum for `limit` |
-| `MAX_CURSOR_SIZE` | 1024 | Maximum cursor token size in bytes |
+`MAX_ITEMS_PER_PAGE` and `MAX_CURSOR_SIZE` live in `syntara.core.constants`.
 
 ## Filtering
 
@@ -289,34 +278,6 @@ async def list_approvals(
 
 All invalid list parameter errors return HTTP `422 Unprocessable Content` with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details response body and `Content-Type: application/problem+json`.
 
-#### Response Format
-
-The error body uses the `ErrorData` model:
-
-| Field | Type | Description |
-|---|---|---|
-| `type` | `str` (URI) | Problem type identifier (e.g., `https://api.example.com/errors/validation-error`) |
-| `title` | `str` | Human-readable error category |
-| `detail` | `str` | Specific error message (safe to display to end users) |
-| `code` | `str` | Machine-readable error code (e.g., `VALIDATION_ERROR`) |
-| `retryable` | `bool` | Whether the client should retry the request |
-| `instance` | `str \| null` | The request path that triggered the error |
-
-#### Error Scenarios
-
-All list parameter validation errors are raised as `SafeValueError` (messages are safe to expose to clients) and handled by `safe_value_error_handler()`:
-
-| Scenario | Example Detail Message |
-|---|---|
-| Invalid filter field | `"Invalid field: bogus_field"` |
-| Invalid filter operator | `"Invalid operator: like"` |
-| Invalid sort field | `"Invalid field: bogus_field"` |
-| Malformed cursor | `"Invalid cursor format: ..."` |
-| Cursor too large | `"Cursor too large (max 1024 bytes)"` |
-| Invalid datetime value | `"Invalid datetime format: not-a-date..."` |
-| Invalid boolean value | `"Invalid boolean value: maybe..."` |
-| Invalid enum value | `"Invalid value 'bogus' for field 'status'. Valid values are: ..."` |
-
 #### Example Error Response
 
 ```json
@@ -330,16 +291,6 @@ All list parameter validation errors are raised as `SafeValueError` (messages ar
 }
 ```
 
-#### Error Handling Exceptions
-
-Not all validation errors follow the exact pattern above:
-
-| Case | Behavior | Rationale |
-|---|---|---|
-| AAP proxy endpoints | Upstream validation errors are forwarded as-is | Pass-through proxies to AAP Controller API v2 |
-| Generic `ValueError` (not `SafeValueError`) | Returns generic `"Invalid input value"` message | Prevents information leakage — only `SafeValueError` messages are safe to expose |
-| Pydantic `RequestValidationError` | Returns 422 with field-level error details (`loc`/`msg`/`type`) | Standard Pydantic validation structure for malformed request parameters |
-
 ### Known List Exceptions
 
 #### AAP Proxy Endpoints
@@ -349,8 +300,6 @@ Endpoints under `/api/v1/proxies/aap/` are pure HTTP proxies to AAP Controller A
 | Aspect | Standard Pattern | AAP Proxy |
 |---|---|---|
 | Pagination | Cursor-based keyset (N+1) | Offset-based (`page_size`) |
-| Response type | `ResourcesResponse[T]` (`resources`, `next`, `prev`, `total`) | `AAPListResponse[T]` (`count`, `results`) |
-| Query params | `BaseListParams` (`limit`, `cursor`, `sort`, `include_total`) | `AAPBaseQuery` (`search`, `page_size`, `credential_id`, `integration_id`) |
 | Filtering | Bracket notation with 7 operators + label filters | `search` string only |
 | Sorting | `-field` prefix notation with ID tiebreaker | None (upstream order) |
 | Default page size | 20 (max 100) | 50 (max 200) |
@@ -381,18 +330,6 @@ The list endpoint compliance test suite (`tests/unit/api/compliance/test_list_en
 - ✅ "Does the response schema **define** required fields?" (NOT "Does the endpoint **return** those fields?")
 
 **Runtime behavior** (does it actually sort/filter/paginate correctly?) is the responsibility of each endpoint's integration/functional tests in `tests/integration/`.
-
-#### What it checks
-
-| Test | What it validates |
-|------|-------------------|
-| `***REMOVED***` | Response schema **declares** all pagination fields from `ResourcesResponse[T]` (`resources`, `next`, `prev`, `total`) |
-| `test_declares_pagination_parameters` | Endpoint **declares** `limit`, `cursor`, `sort`, `include_total` query parameters in the spec |
-| `test_sort_parameter_constrains_values` | Sort parameter **declares** an `enum` or `pattern` constraint to prevent arbitrary string values |
-| `***REMOVED***` | All non-pagination query parameters **declare** allOf schema with type-appropriate operators (string: all 7, datetime: comparison only, boolean/enum/UUID: eq only) |
-| `test_exclusions_have_justifications` | All excluded endpoints have meaningful justification (≥20 characters) |
-| `test_exclusions_reference_existing_endpoints` | All exclusions reference endpoints that still exist (prevents stale exclusions from deleted endpoints) |
-| `test_excluded_endpoints_are_still_noncompliant` | All excluded endpoints still fail at least one compliance check (prevents stale exclusions from fixed endpoints) |
 
 #### Exclusion mechanism
 
@@ -501,19 +438,6 @@ Single-resource endpoints (`GET /{id}`, `POST`, `PATCH`) return the resource dir
   "labels": {}
 }
 ```
-
-### Status Codes per Verb
-
-| Verb | Status Code | Decorator | Return Type | Body |
-|---|---|---|---|---|
-| GET (single) | 200 | implicit | `-> ResourceRead` | Resource representation |
-| POST (create) | 201 | `status_code=status.HTTP_201_CREATED` | `-> ResourceRead` | Created resource |
-| POST (action) | 200 | implicit | `-> ActionResult` or `-> ResourceRead` | Action result |
-| PATCH (update) | 200 | implicit | `-> ResourceRead` | Updated resource |
-| PUT (replace) | 200 | implicit | `-> ResourceRead` | Updated resource |
-| DELETE | 204 | `status_code=status.HTTP_204_NO_CONTENT` | `-> None` | No body |
-
-POST create and DELETE **must** set `status_code` explicitly in the decorator. GET, PATCH, and PUT rely on FastAPI's implicit 200.
 
 ### Response Body Expectations
 
@@ -647,8 +571,6 @@ except IntegrityError as e:
     raise
 ```
 
-A catch-all `IntegrityError` handler in `core/error_handlers.py` provides a safety net for any unique constraint violations that escape domain-level handling.
-
 ### Known CRUD Exceptions
 
 #### AAP Proxy Endpoints
@@ -677,36 +599,6 @@ Like the list compliance tests, these validate the **OpenAPI specification**, no
 - ✅ "Does a POST create endpoint **declare** a 201 response?" (NOT "Does it **return** 201?")
 - ✅ "Does a DELETE endpoint **declare** a 404 response?" (NOT "Does it **return** 404?")
 
-#### What it checks
-
-| CRUD Type | Expected Status | Requires 404 |
-|---|---|---|
-| read (GET single) | 200 | Yes |
-| create (POST) | 201 | No |
-| update (PATCH/PUT) | 200 | Yes |
-| delete (DELETE) | 204 | Yes |
-
-For each discovered endpoint, the tests validate:
-
-| Test | What it validates |
-|------|-------------------|
-| `test_returns_expected_status` | Endpoint **declares** its expected success status code (200, 201, or 204) |
-| `test_declares_404` | Read, update, and delete endpoints **declare** a 404 response for missing resources |
-| `test_exclusions_have_justifications` | All exclusions have `operation_id`, `crud_type`, and meaningful `reason` (≥20 characters) |
-| `test_exclusions_reference_existing_endpoints` | All exclusions reference endpoints found by their discovery function |
-| `test_excluded_endpoints_are_still_noncompliant` | Excluded endpoints still fail at least one check (prevents stale exclusions) |
-
-#### Discovery mechanism
-
-Endpoints are classified by operation_id prefix and HTTP method:
-
-- **Read**: GET endpoints with a path parameter (e.g., `get_credential`, `get_workflow`)
-- **Create**: POST endpoints with `create_` prefix or structural match (new resource creation)
-- **Update**: PATCH and PUT endpoints with a path parameter
-- **Delete**: DELETE endpoints
-
-AAP proxy endpoints (tagged `"Ansible Automation Platform Proxy"` in the OpenAPI spec) are excluded from CRUD discovery, same as for list compliance. Action endpoints (disable, enable, publish, unpublish, restore, rotate, retry) are filtered out by `_ACTION_OPERATION_PREFIXES` in `endpoint_discovery.py`. Neither requires an entry in the exclusions YAML.
-
 #### Exclusion mechanism
 
 Non-standard CRUD endpoints are excluded via `tests/unit/api/compliance/crud_compliance_exclusions.yaml`. Each exclusion requires:
@@ -714,18 +606,6 @@ Non-standard CRUD endpoints are excluded via `tests/unit/api/compliance/crud_com
 - `operation_id` — the OpenAPI operationId
 - `crud_type` — one of `read`, `create`, `update`, `delete`
 - `reason` — why this endpoint is excluded (minimum 20 characters)
-
-Current permanent exclusions:
-
-| Endpoint | CRUD Type | Reason |
-|---|---|---|
-| `create_invocation` | create | Async job submission, returns 202 Accepted |
-| `create_invocation_chat` | create | Same async pattern as `create_invocation` |
-| `create_ws_ticket` | create | Short-lived WS ticket, not a persisted resource — returns 200 |
-
-### CI Integration
-
-Both list and CRUD compliance tests run as part of `make test-api-compliance` and `make test-unit`. They are unit tests (no Docker/DB required) that validate OpenAPI spec structure.
 
 ### Adding a New CRUD Endpoint
 

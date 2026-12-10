@@ -159,30 +159,7 @@ Source: `tests/conftest.py`, `tests/integration/conftest.py`, `tests/fixtures/`.
 
 ## Pytest Markers
 
-Configure markers in `pyproject.toml` under `[tool.pytest.ini_options]`.
-
-**Available Markers:**
-
-- `slow` — Tests that take >5 seconds (deselect with `-m "not slow"`)
-- `integration` — Integration tests (inferred by location)
-- `unit` — Unit tests (inferred by location)
-- `mcp` — Tests requiring MCP server infrastructure (deselect with `-m "not mcp"`)
-- `e2e` — End-to-end tests (required for tests in `tests/e2e/`)
-- `pipeline(test_phase=str)` — E2E test phase classification for PR filtering (e.g., `test_phase="pr-check"`)
-
-**When to Apply Markers:**
-
-- `@pytest.mark.e2e` — REQUIRED for all tests in `tests/e2e/`
-- `@pytest.mark.mcp` — REQUIRED for tests that start MCP test servers
-- `@pytest.mark.pipeline(test_phase="pr-check")` — Optional, for E2E tests that should run on PRs (see Shift-Left E2E Testing section)
-- `@pytest.mark.slow` — Optional, for any test taking >5 seconds
-- `@pytest.mark.integration`, `@pytest.mark.unit` — Optional, inferred by location
-
-**Marker Enforcement:**
-
-- Strict markers enabled: `--strict-markers`
-- Undefined markers cause test failures
-- Add new markers to `pyproject.toml` before use
+Markers are registered in `[tool.pytest.ini_options]` in `pyproject.toml`; unregistered markers fail the run.
 
 ## Shift-Left E2E Testing (Pipeline Marker)
 
@@ -318,82 +295,11 @@ uv run pytest tests/e2e/path/to/test.py --markers -v
 
 ## Test Infrastructure
 
-### Testcontainers
-
-Tests use testcontainers for PostgreSQL and Redis:
-
-**Container Runtime:**
-- Prefers Podman (local dev)
-- Falls back to Docker (CI)
-- Detects container socket automatically
-
-**Container Management:**
-- One container per xdist worker for full isolation
-- Session-scoped fixtures auto-start containers
-- Ryuk disabled via `TESTCONTAINERS_RYUK_DISABLED=true`
-- Custom images via `POSTGRES_IMAGE` and `REDIS_IMAGE` environment variables
-
-**Database Migrations:**
-- Applied automatically via Alembic in session fixture
-- Tests run against fully migrated schema
-- Function-scoped sessions get clean state via table truncation
-
-### Temporal Test Environment
-
-Workflow tests use Temporal's time-skipping test environment:
-
-**Features:**
-- Fast-forward time for workflow timers/sleep
-- Full workflow execution without waiting
-- Worker registration for activities and workflows
-
-**Usage:**
-```python
-async def test_workflow_execution(temporal_env: WorkflowEnvironment) -> None:
-    """Test workflow executes successfully."""
-    async with Worker(
-        temporal_env.client,
-        task_queue="test-queue",
-        workflows=[DynamicWorkflow],
-        activities=[execute_api_request, execute_python_script],
-    ):
-        result = await temporal_env.client.execute_workflow(...)
-```
-
-### Parallel Execution
-
-Tests run in parallel via pytest-xdist:
-
-**Configuration:**
-- `-n auto` uses all CPU cores
-- Each worker gets isolated database container
-- Worker ID available via `worker_id` fixture
-- Session fixtures shared within worker, isolated across workers
+Containers, the Temporal test environment and xdist isolation are wired in `tests/conftest.py` and `tests/integration/conftest.py`.
 
 ## Async Test Patterns
 
-**asyncio_mode = "auto":**
-- All `async def test_*` functions auto-detected
-- No need for `@pytest.mark.asyncio` (but doesn't hurt)
-- Event loop managed automatically
-
-**Async Fixtures:**
-```python
-@pytest_asyncio.fixture
-async def test_data(test_db_session: AsyncSession) -> MyModel:
-    """Create test data."""
-    model = MyModel(...)
-    test_db_session.add(model)
-    await test_db_session.commit()
-    await test_db_session.refresh(model)
-    return model
-```
-
-**Best Practices:**
-- Use `async with` for resource cleanup
-- Await all async operations
-- Use `AsyncClient` for HTTP requests
-- Use `AsyncSession` for database operations
+`asyncio_mode = "auto"` is set, so `async def test_*` needs no marker.
 
 ## Capturing structlog Output in Tests
 
@@ -443,20 +349,6 @@ async def test_logs_warning(self, mock_emit: Mock) -> None:
 - Docstring style for tests
 - Helper vs fixture distinction
 
-**Ruff Overrides for Tests:**
-
-The following lint rules are relaxed for test code (`tests/**/*.py` and `test-sdk/**/*.py`):
-
-- `S101` — Allow `assert` statements
-- `ANN001`, `ANN201` — No type annotations required for test args/returns
-- `D102` — No docstrings required for test methods
-- `PLR2004` — Allow magic values
-- `ARG001` — Allow unused fixture arguments
-- `SLF001` — Allow private member access (for unit testing internal state)
-- Additional overrides listed in `pyproject.toml`
-
-`test-sdk/` also relaxes `TC002`/`TC003` (TYPE_CHECKING guard enforcement) because e2e fixtures are imported at runtime, not just for type checking.
-
 ## Make Targets
 
 Run `make help` for the test targets.
@@ -464,11 +356,6 @@ Run `make help` for the test targets.
 ## Coverage Requirements
 
 CI fails under the `fail_under` threshold in `[tool.coverage]` in `pyproject.toml`, which also lists the omitted paths.
-
-**Known Inconsistency:**
-- Constitution specifies 90% coverage
-- `pyproject.toml` enforces 80%
-- This discrepancy is documented in `questions.md`
 
 ### Coverage Reporting by Test Layer
 
@@ -658,22 +545,3 @@ async def test_with_mock(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result == "expected"
     mock_service.assert_called_once()
 ```
-
-## Reference
-
-**Primary Test Configuration:**
-- `pyproject.toml` — Pytest, coverage, markers
-- `tests/conftest.py` — Root fixtures
-- `Makefile` — Test execution targets
-
-**Key Dependencies:**
-- `pytest` — Test framework
-- `pytest-asyncio` — Async test support
-- `pytest-xdist` — Parallel execution
-- `pytest-cov` — Coverage reporting
-- `testcontainers` — Container management
-- `temporalio` — Workflow testing
-- `httpx` — HTTP client testing
-- `respx` — HTTP mocking
-
-Generated By: Claude Code (Claude Sonnet 4.5)

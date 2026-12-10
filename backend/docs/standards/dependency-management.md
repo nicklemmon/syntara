@@ -106,16 +106,6 @@ Never commit only pyproject.toml or only uv.lock. All three files must be synchr
 
 ### Automated Updates (Renovate)
 
-MintMaker (Renovate) automatically creates PRs for dependency updates:
-
-- Schedule: before 6am on Monday (weekly)
-- Strategy: `in-range-only` (only updates within declared version ranges)
-- Grouping:
-  - **Minor/patch** updates grouped into a single PR (`python dependencies (minor)`)
-  - **Major** updates grouped into a separate PR (`python dependencies (major)`)
-- Auto-merge: **disabled** - all PRs require manual review and approval
-- `requirements.txt` is **not** managed by Renovate directly (it is a generated file). The `konflux-requirements-sync.yml` GitHub Action auto-syncs it when `uv.lock` changes in MintMaker PRs.
-
 Review Renovate PRs for:
 - Breaking changes in release notes
 - Test failures in CI
@@ -144,13 +134,6 @@ make sync-requirements
 ```
 
 ## Python Version Policy
-
-Supported Python versions: `>=3.12,<3.15`
-
-CI matrix tests on:
-- Python 3.12
-- Python 3.13
-- Python 3.14
 
 When adding a new Python version:
 1. Update `requires-python` in pyproject.toml
@@ -219,33 +202,7 @@ If a SAST or SCA finding is a false positive:
 
 ## Enforcement
 
-### Pre-commit Hook
-
-The `sync-requirements` pre-commit hook automatically runs when `uv.lock` or `pyproject.toml` changes:
-
-```yaml
-- id: sync-requirements
-  name: sync requirements.txt with uv.lock
-  entry: make
-  args: [sync-requirements]
-  language: system
-  pass_filenames: false
-  files: ^(uv\.lock|pyproject\.toml|requirements\.txt)$
-```
-
-### CI Checks
-
-The requirements sync workflow fails if requirements.txt is out of sync:
-
-```yaml
-- name: Check requirements.txt sync
-  run: make sync-requirements
-```
-
-If CI fails on requirements sync:
-1. Run `make sync-requirements` locally
-2. Commit the updated requirements.txt
-3. Push the commit
+If the requirements sync check fails, run `make sync-requirements` and commit the result.
 
 ## Common Pitfalls
 
@@ -265,8 +222,6 @@ make sync-requirements
 git add pyproject.toml uv.lock requirements.txt
 git commit -m "Add new dependency"
 ```
-
-The pre-commit hook will catch this, but it's better to sync proactively.
 
 ### Using Overly Broad Constraints
 
@@ -298,15 +253,6 @@ Never edit these files manually. Always regenerate them:
 
 ## Reference
 
-| File | Purpose |
-|---|---|
-| `pyproject.toml` | Dependency constraints and version ranges |
-| `uv.lock` | Pinned versions with cryptographic hashes |
-| `requirements.txt` | Exported dependencies for build compatibility |
-| `requirements-build.txt` | Build-time dependencies (manually curated) |
-| `.pre-commit-config.yaml` | `sync-requirements` hook definition |
-| `.github/workflows/ci.yml` | CI requirements sync check |
-| `Makefile` | `sync-requirements` target |
 
 **External:**
 
