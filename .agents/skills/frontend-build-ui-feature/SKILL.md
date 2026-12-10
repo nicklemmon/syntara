@@ -32,7 +32,7 @@ Ask these questions one at a time. Do not move on until you get an answer.
 Before writing any code:
 
 1. **Find the most similar page or component that already exists in the codebase.** This is the starting point — always follow existing patterns and conventions rather than inventing new ones.
-2. Read `.agents/skills/frontend-coding-standards/SKILL.md`, `.agents/skills/frontend-patternfly-ux/SKILL.md`, and `.agents/skills/frontend-testing-guidelines/SKILL.md`. These are the authoritative guidelines for code quality, UX, and unit/a11y tests. Do not skip the testing skill — Phase 3 always writes unit tests.
+2. Read that page, its hooks and its tests closely: they are the conventions to follow. Phase 3 always writes unit tests, including a `toHaveNoViolations()` check.
 3. Write a short plan: which files you'll create or change, which PatternFly components you'll use, and how you'll handle each state. The plan must align with existing codebase patterns. **New routes** must include an entry in `frontend/packages/syntara-ui/e2e/visual-regression/page-registry.ts` (see `frontend/packages/syntara-ui/VISUAL_REGRESSION.md`).
 4. Show the plan and wait for approval. Do not write code until the user says go.
 
@@ -44,7 +44,7 @@ Follow the project skills for implementation. **Always match existing codebase p
 - Use typed API clients from `frontend/packages/syntara-ui/src/client.tsx`. No raw `fetch()`.
 - Use Zod + react-hook-form for any forms. Use manual `useState`/controlled form controls as a last resort.
 - Handle all states: data loaded, no data yet, no filter results, API error with retry.
-- Write unit tests alongside the code: happy path, empty states, error state, and at least one `toHaveNoViolations()` accessibility test. Follow `.agents/skills/frontend-testing-guidelines/SKILL.md` (query order, `userEvent.setup()`, happy-dom Vitest environment, dedicated `use*.test.ts(x)` for new hooks).
+- Write unit tests alongside the code: happy path, empty states, error state, and at least one `toHaveNoViolations()` accessibility test. Match the structure of the existing tests next to the code you change.
 
 After the code is written, check it against the UX design system:
 

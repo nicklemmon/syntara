@@ -65,10 +65,6 @@ Read every changed file in full, not just the diff hunks — context matters for
 
 Read the guidance relevant to the files touched:
 
-- `frontend/AGENTS.md` — project-wide agent instructions
-- `.agents/skills/frontend-coding-standards/SKILL.md` — component, hook, API, form, and permission patterns
-- `.agents/skills/frontend-patternfly-ux/SKILL.md` — when the PR changes visible UI
-- `.agents/skills/frontend-testing-guidelines/SKILL.md` — when the PR adds or changes unit tests
 - `.agents/skills/frontend-playwright-e2e/SKILL.md` — when the PR adds or changes E2E tests
 
 Skip any skill already loaded in this conversation.

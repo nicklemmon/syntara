@@ -192,7 +192,6 @@ test('user creates a workflow', async ({ app }) => {
 
 For more examples and guidance, see:
 
-- [Frontend testing guidelines](../../../.agents/skills/frontend-testing-guidelines/SKILL.md)
 - [Comprehensive Playwright E2E Skill](../../../.agents/skills/frontend-playwright-e2e/SKILL.md)
 
 ## Visual Regression Testing
@@ -261,7 +260,6 @@ Key points:
 
 - [Vitest Documentation](https://vitest.dev/)
 - [Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
-- [Frontend testing guidelines](../../../.agents/skills/frontend-testing-guidelines/SKILL.md)
 
 ## Playwright Integration Tests
 

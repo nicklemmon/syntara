@@ -116,9 +116,6 @@ files below.
 
 | Skill | Why public |
 | --- | --- |
-| `frontend-coding-standards` | Patterns the code must follow |
-| `frontend-patternfly-ux` | UX conventions for this UI |
-| `frontend-testing-guidelines` | Vitest / accessibility |
 | `frontend-playwright-e2e` | How to **write** E2E tests |
 | `frontend-run-e2e` | How to **run** E2E tests, including never printing secrets |
 | `frontend-review-pr` | Review checklist and self-review |
