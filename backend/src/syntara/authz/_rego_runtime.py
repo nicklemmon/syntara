@@ -7,8 +7,7 @@ symbols bind across two allocators and every ``query()`` call permanently
 leaks ~69 KB of native memory.  The fix is import order, applied in
 ``syntara/__init__.py``: regopy is imported before anything else, which makes
 the allocator bindings consistent and reduces the leak to ~0.1 KB per
-evaluation.  See ``docs/standards/imports-and-modules.md`` ("Native import
-order: regopy loads first").
+evaluation.  See the comment at the top of ``syntara/__init__.py``.
 
 Because the leak is prevented at load time, this runtime keeps a single
 long-lived interpreter.  (An earlier revision recycled the interpreter every

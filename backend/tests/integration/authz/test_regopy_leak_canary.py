@@ -99,6 +99,5 @@ def test_rego_eval_rss_growth_stays_bounded():
         f"RSS grew {growth_kb / 1024:.1f} MB over {_MEASURED_EVALS} evaluations "
         f"({growth_kb_per_eval:.1f} KB/eval, limit {_MAX_GROWTH_KB_PER_EVAL}) — a native "
         "leak per rego evaluation is back. Check that regopy is imported before "
-        "greenlet/temporalio (syntara/__init__.py preload; "
-        "docs/standards/imports-and-modules.md)."
+        "greenlet/temporalio (syntara/__init__.py preload)."
     )

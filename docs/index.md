@@ -23,7 +23,6 @@ for the Python/FastAPI backend.
 - [Authentication](backend/authentication.md)
 - [Authorization](backend/authorization.md)
 - [Workflow Engine Overview](backend/workflow-engine/workflow-engine-overview.md)
-- [Development Standards](backend/standards/README.md)
 
 ## Frontend
 

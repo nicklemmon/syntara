@@ -122,8 +122,7 @@ class StreamClient(BaseRedisClient):
         StreamClient()``. A brand-new pool cannot hit ``MaxConnectionsError``
         for a single XADD, so this retry path is effectively a no-op today.
         It exists as a forward-compatible safety net for when publish callers
-        adopt a shared singleton ``StreamClient`` (see
-        ``docs/standards/redis.md § Singleton Client per Domain``), at which
+        adopt a shared singleton ``StreamClient``, at which
         point a long-lived pool *can* saturate. Until then, pool-exhaustion
         recovery primarily benefits the long-lived singleton clients
         (``SettingsRedisClient``, rate-limit, websocket tickets) via

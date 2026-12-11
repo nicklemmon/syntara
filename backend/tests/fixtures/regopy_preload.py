@@ -5,8 +5,7 @@ processes; this guard covers the pytest process, whose in-process rego
 evaluations (compatibility corpus, RBAC/ABAC suites — thousands per run)
 would each leak ~69 KB of native memory if a plugin or conftest imported
 greenlet before ``tests/conftest.py`` preloaded regopy.  See
-``docs/standards/imports-and-modules.md`` ("Native import order: regopy
-loads first").
+the comment at the top of ``syntara/__init__.py``.
 
 The preload itself also lives here (not in ``tests/conftest.py``): the fix is
 purely ".so load order", so the test process imports regopy directly instead
@@ -67,5 +66,5 @@ def _regopy_preload_order_guard() -> None:
             "in-process rego evaluation this session leaks ~69 KB of native "
             "memory. The preload in tests/conftest.py must run before anything "
             "imports greenlet or temporalio's bridge (see "
-            "docs/standards/imports-and-modules.md, 'Native import order')."
+            "the comment at the top of syntara/__init__.py)."
         )

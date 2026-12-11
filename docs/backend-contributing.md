@@ -181,8 +181,6 @@ The pre-commit hook (enforced in CI) compares your spec against `devel` to detec
 
 **If breaking changes are detected**, they are blocked in place — full stop. A new major version is a new spec served from a separate URL path (e.g., `/api/v2/`), so it does not register as a breaking change to the current spec. A PR-body annotation is not enough.
 
-See [OpenAPI Spec Management](backend/standards/openapi-spec-management.md) for gate codes and repo configuration.
-
 #### Breaking-change override process
 
 This is the handbook for the AO REST API Versioning and Deprecation Policy as enforced in Syntara.

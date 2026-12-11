@@ -7,7 +7,7 @@ for that kind of recurring work. This document is guidance for **choosing betwee
 
 - **In-process `PeriodicWorker`** — an asyncio loop that lives inside the API server process and runs
   a callback on a fixed interval, coordinated across replicas with a Postgres advisory lock. See
-  [Services Standards — Periodic Workers](standards/services.md#periodic-workers).
+  `src/syntara/core/workers/periodic.py`.
 - **Scheduled Temporal built-in workflow** — a Temporal Schedule that fires a built-in workflow on a
   fixed interval, executed on the Temporal worker fleet (off the API process). "Built-in" is the
   in-repo term for a system workflow seeded into the database; unlike a user's scheduled workflow, a
@@ -100,5 +100,4 @@ integration's tools and models.
 
 - [Resilient Background Execution](resilient-background-execution.md) — the background worker and the step-by-step guide to adding a built-in workflow
 - [Scheduled Trigger](workflow-engine/triggers/scheduled-trigger.md) — Temporal Schedules, deterministic IDs, and the full overlap/skip policy table
-- [Services Standards — Periodic Workers](standards/services.md#periodic-workers) — the in-process `PeriodicWorker` pattern and advisory-lock coordination
 - [Service Accounts](service-accounts.md) · [S2S Certificate Authentication](s2s-cert-authentication.md) — the service identity a built-in runs as

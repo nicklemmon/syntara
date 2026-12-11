@@ -320,7 +320,6 @@ make db-clean
 > created with the old revision chain cannot be upgraded in place — run `make db-clean`
 > (or `podman compose down -v` for the full stack), then bring services back up so
 > `alembic upgrade head` and seed run on an empty database.
-> See [docs/standards/database.md](docs/standards/database.md#baseline).
 
 **Database Configuration**:
 The application uses these environment variables (with defaults):
@@ -789,7 +788,7 @@ git+https://github.com/syntara-orchestration/syntara.git@main#subdirectory=backe
 
 ### Code Quality
 
-This project enforces strict code quality standards. All formatting tools are pinned in `.pre-commit-config.yaml`, which is the single source of truth for tool versions. See [Formatting Standards](docs/standards/formatting.md) for details.
+This project enforces strict code quality standards. All formatting tools are pinned in `.pre-commit-config.yaml`, which is the single source of truth for tool versions. for details.
 
 ```bash
 # Format code (modifies files)

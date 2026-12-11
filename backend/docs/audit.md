@@ -1257,4 +1257,4 @@ The Syntara audit framework provides:
 
 **For new domains:** Follow the step-by-step integration guide to add domain-specific audit events.
 
-**For questions:** Review existing implementations in `src/syntara/auth/audit/` or consult `/docs/standards/`.
+**For questions:** Review existing implementations in `src/syntara/auth/audit/`.

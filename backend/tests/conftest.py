@@ -9,7 +9,7 @@ pytest_plugins = [
     # plugins below pull in SQLAlchemy/greenlet — otherwise every in-process
     # rego evaluation in this pytest run leaks ~69 KB natively — and guards
     # the resulting import order for the whole session.
-    # See docs/standards/imports-and-modules.md ("Native import order").
+    # See the comment at the top of src/syntara/__init__.py.
     "tests.fixtures.regopy_preload",
     # Shared settings environment must be initialized before plugins import app modules.
     "tests.fixtures.settings",

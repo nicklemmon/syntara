@@ -4,7 +4,7 @@
 This pre-commit hook ensures:
 1. Test directories in tests/unit/ and tests/integration/ match src/syntara/ domains
 2. No orphaned test directories (tests without corresponding source domain)
-3. Enforces domain-driven structure documented in docs/standards/testing.md
+3. Enforces domain-driven structure (tests mirror src/syntara/ domains)
 
 Exit codes:
 0 - All checks passed
@@ -282,7 +282,6 @@ def main() -> int:
         errors,
         fix_options=[
             "Move orphaned test directories to match a domain in src/syntara/",
-            "Consult docs/standards/testing.md for domain organization rules",
         ],
     )
     sys.stderr.write(error_block + "\n")

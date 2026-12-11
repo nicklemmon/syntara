@@ -345,7 +345,7 @@ All events include `entitlement_id` from the telemetry registry.
 
 ### Adding New Telemetry Events
 
-All version lifecycle operations dispatch audit events via `AuditEventDispatcher`. See `docs/standards/observability.md` for the event framework and handler pattern. Event names and fields are authoritative in the handler files under `src/syntara/telemetry/handlers/workflow_version_*.py`.
+All version lifecycle operations dispatch audit events via `AuditEventDispatcher`. Event names and fields are authoritative in the handler files under `src/syntara/telemetry/handlers/workflow_version_*.py`.
 
 ---
 

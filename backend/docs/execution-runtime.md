@@ -70,5 +70,3 @@ Sortable by `created_at`, `updated_at`, `completed_at`, `status`, `deleted_at`, 
 - [Workflow Engine Architecture](workflow-engine/workflow-engine-overview.md) — three-tier sync, async completion, dispatch
 - [Expression System](workflow-engine/expression-system.md) — how `${...}` expressions resolve node outputs
 - [Workflow Structure](workflow-management.md) — the node/edge/port graph model being executed
-- [WebSocket Standards](standards/websocket.md) — WebSocket connection patterns
-- [Redis Standards](standards/redis.md) — Redis stream usage patterns

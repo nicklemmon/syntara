@@ -72,9 +72,8 @@ would have:
   supplying their own callback target (SSRF).
 
 Hiding it from the public OpenAPI contract achieved the actual goal — it is not
-a customer-facing API — while keeping every protection. See
-`docs/standards/openapi-spec-management.md` for how internal paths are kept out
-of the public spec.
+a customer-facing API — while keeping every protection. `tests/unit/api/compliance/test_public_spec_no_internal_endpoints.py`
+keeps internal paths out of the public spec.
 
 ## Audit posture
 
@@ -96,4 +95,3 @@ so the audit middleware still runs for it.
 - `src/syntara/api/constants.py` — the exclusion list itself
 - `docs/s2s-cert-authentication.md` — how internal services actually authenticate
 - `docs/audit.md` — audit architecture
-- `docs/standards/openapi-spec-management.md` — keeping internal paths out of the public spec
