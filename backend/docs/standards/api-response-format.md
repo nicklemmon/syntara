@@ -458,6 +458,8 @@ Two formats are supported:
 | Operator | Description | Example |
 |---|---|---|
 | `eq` | Exact equality (default) | `?status=ACTIVE` or `?status[eq]=ACTIVE` |
+| `in` | Multi-value equality (OR) | `?status[in]=pending,expired` |
+| `not_in` | Multi-value exclusion (none of the values) | `?status[not_in]=pending,expired` |
 | `contains` | Substring match (case-insensitive) | `?name[contains]=test` |
 | `starts_with` | Prefix match (case-insensitive) | `?name[starts_with]=prod` |
 | `gt` | Greater than | `?created_at[gt]=2025-01-01` |

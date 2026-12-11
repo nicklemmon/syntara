@@ -831,11 +831,6 @@ endif
 FORMAT_PATHS := src/ tools/ tests/
 SDK_SRC := test-sdk/src/
 
-.PHONY: reachability
-reachability: ## Verify all standards docs are reachable from CLAUDE.md
-	@echo "🔍 Checking standards reachability from CLAUDE.md..."
-	uv run python tools/reachability.py --check --max-depth 3
-
 .PHONY: sync-requirements
 sync-requirements: ## Check/sync requirements.txt with uv.lock
 	@echo "🔍 Syncing requirements.txt with uv.lock..."

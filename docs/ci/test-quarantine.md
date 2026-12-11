@@ -29,3 +29,12 @@ If quarantines are managed in the *same* repository as the target code base, the
 Quarantines allow a test to continue running, enabling data collection over time. This can allow a test to improve organically, possibly resulting in the quarantine being lifted even without direct intervention.
 
 For example, an E2E test may become flaky due to a performance regression. As the application's performance improves elsewhere, the test may become stable and a candidate for lifting the imposed quarantine.
+
+### When should a Konflux-only failure be skipped in code instead?
+
+Konflux runs the Temporal worker in its own network namespace and under heavy load, so two backend E2E failures there are environmental and are skipped in the test itself rather than quarantined:
+
+- An httpbin HTTP Request activity fails with no `status_code` in its output (only an `error` such as a `ReadTimeout`): the worker could not reach httpbin. Skip with a "network connectivity" reason.
+- The API returns 502 (`UnexpectedResponseException.status_code == 502`) while nginx restarts the backend: skip with a "transient infrastructure" reason.
+
+Never skip `error: "SSRF blocked: private IP range"`. It means `httpbin` is missing from `workflowHttpRequestAllowedHosts` on the worker, which is a CI configuration bug to fix.

@@ -10,16 +10,16 @@ which reads from the scope state set here.
 from __future__ import annotations
 
 import json
-import logging
 from pathlib import Path
 from typing import Any
 
+import structlog
 from cryptography import x509
 
 from syntara.api.constants import EXCLUDED_PATH_PREFIXES, EXCLUDED_PATHS
 from syntara.core.config.base import get_settings
 
-logger = logging.getLogger(__name__)
+logger = structlog.stdlib.get_logger(__name__)
 
 _ON_BEHALF_OF_HEADER = b"x-on-behalf-of"
 
@@ -133,9 +133,9 @@ class ClientCertAuthMiddleware:
             missing = set(configured_service_cns()) - self._cn_allowlist
             if missing:
                 logger.warning(
-                    "Service certificate CNs missing from APP_S2S_TLS_CN_ALLOWLIST: %s — "
-                    "these certificates will not receive AO certificate identity",
-                    ", ".join(sorted(missing)),
+                    "s2s.cert_allowlist_missing_service_cns",
+                    missing_cns=sorted(missing),
+                    effect="these certificates will not receive AO certificate identity",
                 )
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:  # noqa: ANN401, D102
@@ -163,7 +163,7 @@ class ClientCertAuthMiddleware:
                     revoked_serials=self._revoked_serials,
                 )
             except CertificateValidationError as exc:
-                logger.warning("Client certificate rejected: %s", exc.detail)
+                logger.warning("s2s.client_cert_rejected", detail=exc.detail)
                 await _send_403(send, exc.detail)
                 return
 
@@ -172,7 +172,7 @@ class ClientCertAuthMiddleware:
 
             is_service = is_allowlisted and cert_cn in KNOWN_SERVICE_CNS
             if not is_allowlisted:
-                logger.debug("Client certificate CN '%s' not in allowlist; treating as proxy", cert_cn)
+                logger.debug("s2s.client_cert_cn_not_allowlisted", cert_cn=cert_cn, treated_as="proxy")
                 cert_cn = None
 
             state["is_allowlisted_client_cert"] = is_allowlisted

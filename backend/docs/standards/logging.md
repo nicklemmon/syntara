@@ -55,7 +55,7 @@ class ExecutionService:
 
 ## Configuration
 
-Logging is configured centrally in `src/syntara/core/logging/logging.py` via `configure_structlog()`.
+Logging is configured centrally in `src/syntara/core/logging/logging.py` via `configure_app_logging()`.
 
 This function is called:
 - At application startup in `src/syntara/__init__.py`
@@ -571,7 +571,7 @@ Both modes share the same processor chain (configured in `build_syntara_shared_f
 
 **Enforced by tooling:**
 
-- structlog configuration via `configure_structlog()` (centralized, called at startup)
+- structlog configuration via `configure_app_logging()` (centralized, called at startup)
 - Log level filtering (Python logging infrastructure)
 - `make lint` catches f-string usage in log calls (Ruff G004 rule)
 - `SyntaraLogRecordRenderer` prevents JSON serialization failures via `__repr__` fallback
@@ -589,7 +589,7 @@ Both modes share the same processor chain (configured in `build_syntara_shared_f
 
 | File | Purpose |
 |---|---|
-| `src/syntara/core/logging/logging.py` | Central structlog configuration (`configure_structlog()`), `SyntaraLogRecordRenderer` |
+| `src/syntara/core/logging/logging.py` | Central structlog configuration (`configure_app_logging()`), `SyntaraLogRecordRenderer` |
 | `src/syntara/__init__.py` | Application startup logging init |
 | `tests/conftest.py` | Test logging setup |
 

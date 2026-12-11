@@ -54,6 +54,12 @@ const TANSTACK_LINK_RESTRICTION = {
   message:
     'Use SynLink from components/SynLink instead of TanStack Link directly. SynLink provides consistent PatternFly styling.',
 }
+/** React 19 replaces forwardRef (ref is a regular prop) and useContext (read context with use(Context)). */
+const REACT_19_LEGACY_IMPORT_RESTRICTION = {
+  selector: 'ImportDeclaration[source.value="react"] > ImportSpecifier[imported.name=/^(forwardRef|useContext)$/]',
+  message:
+    'React 19 passes ref as a regular prop and reads context with use(Context). Do not import forwardRef or useContext.',
+}
 const SHARED_RESTRICTED_IMPORT_OPTIONS = {
   patterns: [...SHARED_RESTRICTED_IMPORT_PATTERNS, TANSTACK_LINK_RESTRICTION],
 }
@@ -112,6 +118,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         MATH_RANDOM_RESTRICTION,
+        REACT_19_LEGACY_IMPORT_RESTRICTION,
         {
           selector: 'JSXOpeningElement[name.name="Switch"] JSXAttribute[name.name="isReversed"]',
           message:
@@ -174,7 +181,20 @@ export default tseslint.config(
       // axios restriction merged into the icon no-restricted-imports block below
       // to avoid flat-config rule shadowing (the last matching block wins for a given rule).
       // Raw HTTP calls are handled by syntara/no-raw-http-calls (fetch, XMLHttpRequest) below
-      'no-restricted-properties': ['error', CRYPTO_RANDOM_UUID_RESTRICTION],
+      'no-restricted-properties': [
+        'error',
+        CRYPTO_RANDOM_UUID_RESTRICTION,
+        {
+          object: 'React',
+          property: 'forwardRef',
+          message: 'React 19 passes ref as a regular prop; do not use forwardRef.',
+        },
+        {
+          object: 'React',
+          property: 'useContext',
+          message: 'React 19 reads context with use(Context); do not use useContext.',
+        },
+      ],
     },
   },
   // Require RhUi icons in production TypeScript files when equivalents exist.

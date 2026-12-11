@@ -37,7 +37,6 @@
 # which no longer exists, so uxd-team had silently lost ownership of it.
 /.agents/skills/frontend-patternfly-ux/ @syntara-orchestration/uxd-team
 /.claude/skills/frontend-patternfly-ux @syntara-orchestration/uxd-team
-/frontend/.cursor/rules/patternfly-ux-design-system.mdc @syntara-orchestration/uxd-team
 
 # ── CI/CD — workflows, custom actions, and CI-adjacent config ────────────
 /.github/scripts/ @syntara-orchestration/syntara-ci-stability

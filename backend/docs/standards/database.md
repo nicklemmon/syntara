@@ -50,7 +50,7 @@ async def list_resources(db: Annotated[AsyncSession, Depends(get_db)]):
 - Rolls back on exception
 - Closes session in `finally`
 
-**Do NOT use `AsyncSessionLocal` directly.** Direct usage bypasses FastAPI's `dependency_overrides`, which means code will always connect to the production database configuration — even in tests where `dependency_overrides` has been set to use a test database. This breaks test isolation: test setup writes to the test database via `get_db()`, but any code path using `AsyncSessionLocal` reads from/writes to the production database. Always obtain sessions through `get_db()` and FastAPI's dependency injection.
+**Request handlers must not use `AsyncSessionLocal` directly.** Direct usage bypasses FastAPI's `dependency_overrides`, which means code will always connect to the production database configuration — even in tests where `dependency_overrides` has been set to use a test database. This breaks test isolation: test setup writes to the test database via `get_db()`, but any code path using `AsyncSessionLocal` reads from/writes to the production database. In request paths, always obtain sessions through `get_db()` and FastAPI's dependency injection. Background workers and pollers, which run outside a request, pass `AsyncSessionLocal` as an explicit `session_factory` (see [services.md](services.md)).
 
 ### Session Factory for Testing
 

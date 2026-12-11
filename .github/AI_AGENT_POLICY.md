@@ -55,7 +55,7 @@ Do not force-add ignored agent settings or hooks in a pull request.
 | --- | --- |
 | This policy (`.github/AI_AGENT_POLICY.md`) | `@syntara-orchestration/syntara-leads` (see [CODEOWNERS](CODEOWNERS)) |
 | Root / component `CLAUDE.md`, `AGENTS.md` | Same reviewers as the area of the change; treat policy-affecting edits as governance |
-| `.agents/skills/**` and `.claude/skills/**` | Owning product team per [CODEOWNERS]; `.claude/skills/**` links to `.agents/skills/**` |
+| `.agents/skills/**` and `.claude/skills/**` | The product team for the skill prefix (`frontend-*`: ui-team, `backend-*`: syntara-backend, otherwise either team; see [CODEOWNERS](CODEOWNERS)); `.claude/skills/**` links to `.agents/skills/**` |
 | Re-introducing hooks or shipping `settings.json` | **Not permitted** under this policy. Requires an explicit policy revision reviewed by `@syntara-orchestration/syntara-leads` |
 
 ### Review bar for skill and instruction changes
@@ -68,24 +68,33 @@ Pull requests that change shared agent skills or instruction files should:
 3. Stay advisory — do not add executable hook wiring.
 4. Get review from the CODEOWNERS team for the touched paths.
 
-## Decision: which skills stay in this repository
+## Decision: skills must beat a no-skill baseline
 
-**This repository is the source of truth for the shared skills under
-`.agents/skills/`.** They stay here so any contributor's agent can load them.
-Do not remove them from this tree in favor of a private copy.
+A pre-registered, blinded ablation tested whether skills help when the agent
+can load them on its own during ordinary coding work. It used real tasks from
+this repository, three isolated agent runs per condition and three runner
+models, and graded with hidden tests, stress probes and a judge on a different
+model. Agents with every skill and the component `AGENTS.md` files scored no
+better than agents with only the root `AGENTS.md`, and no agent opened a skill
+in any run.
 
-Codex discovers repository skills under `.agents/skills/`. Claude Code discovers
-project skills under `.claude/skills/`. Keep tracked relative symlinks in
-`.claude/skills/` pointing to the canonical `.agents/skills/` directories.
-Codex reads the canonical directories directly; Claude Code uses the symlinks
-at its project discovery path. This keeps one maintained copy while giving each
-tool its expected discovery path.
+That ablation did not test **user-invoked workflow skills** (for example
+`/frontend-review-pr` and `/podman-compose-spinup-pr`), which run only when
+someone calls them. Several of those workflows read the reference skills
+(`user-invocable: false`) and `frontend/AGENTS.md` as their rulebook. All of
+them stay until an ablation compares each workflow invoked with its skill
+against the same request without it. A workflow that does not beat that
+baseline is removed, together with any reference skill only it uses.
+
+A new skill may be added under `.agents/skills/`, with a tracked relative
+symlink in `.claude/skills/`, only when a comparable ablation shows it raises
+the median score over the no-skill baseline.
 
 ### The test (apply before adding or expanding a skill)
 
-A skill belongs **in this public tree** if a contributor with only this
-repository needs it to implement, test, or review correctly — and the text is
-safe to publish.
+A skill belongs **in this public tree** only if a contributor with only this
+repository needs it to implement, test, or review correctly, it passes the
+ablation above, and the text is safe to publish.
 
 A skill (or a section of a skill) must **stay out of this tree** if it contains
 any of:
@@ -98,38 +107,15 @@ any of:
 | Contributor machine paths | Home directories, local clone paths |
 | Product overlay config | Private doc bases, branded URLs injected only on private builds |
 
-### CRITICAL: secrets handling vs secret values
+### Secrets handling vs secret values
 
-**Secret values must never appear in a skill.** How to *avoid leaking* a secret
-**must** stay public, so agents working from this repo do not print
-`SYNTARA_E2E_PASSWORD` or `cat` `backend/.secrets/admin-password`. See
-[`.agents/skills/frontend-run-e2e/SKILL.md`](../.agents/skills/frontend-run-e2e/SKILL.md)
-— that CRITICAL block is public on purpose.
+**Secret values must never appear in agent instructions or skills.** Guidance
+on *avoiding* leaks (never printing `SYNTARA_E2E_PASSWORD` or reading
+`backend/.secrets/admin-password` into a transcript) is public by design.
 
 Org-specific overlays (issue trackers, private MCP wiring, product doc URLs)
 belong in **local** files this policy already ignores (`CLAUDE.local.md`,
-`.claude/settings.local.json`) or in a private add-on that **adds** overlay
-skills. That add-on must not become a second, independently edited copy of the
-files below.
-
-### Skills that stay in this repository
-
-| Skill | Why public |
-| --- | --- |
-| `frontend-specialist` | Stack and workflow for this codebase |
-| `frontend-coding-standards` | Patterns the code must follow |
-| `frontend-patternfly-ux` | UX conventions for this UI |
-| `frontend-testing-guidelines` | Vitest / accessibility |
-| `frontend-playwright-e2e` | How to **write** E2E tests |
-| `frontend-run-e2e` | How to **run** E2E tests, including never printing secrets |
-| `frontend-review-pr` | Review checklist and self-review |
-| `frontend-build-ui-feature` | Feature wizard (tracker-neutral) |
-| `frontend-library-references` | Public `llms.txt` URLs |
-| `frontend-a11y-audit` | Registry axe sweep plus manual WCAG audits beyond axe-core (keyboard, media matrix, semantics, bug drafting) |
-| `backend-fix-api-spec-drift` | Public OpenAPI workflow |
-
-If a consumer vendors these files, re-copy from this repository after merge.
-Do not edit the vendored copy as the source of truth.
+`.claude/settings.local.json`) or in a private add-on.
 
 ## Related contributor docs
 
