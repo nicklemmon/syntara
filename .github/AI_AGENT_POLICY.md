@@ -55,7 +55,7 @@ Do not force-add ignored agent settings or hooks in a pull request.
 | --- | --- |
 | This policy (`.github/AI_AGENT_POLICY.md`) | `@syntara-orchestration/syntara-leads` (see [CODEOWNERS](CODEOWNERS)) |
 | Root / component `CLAUDE.md`, `AGENTS.md` | Same reviewers as the area of the change; treat policy-affecting edits as governance |
-| `.agents/skills/**` and `.claude/skills/**` | Either product team ([CODEOWNERS] default rule); `.claude/skills/**` links to `.agents/skills/**` |
+| `.agents/skills/**` and `.claude/skills/**` | The product team for the skill prefix (`frontend-*`: ui-team, `backend-*`: syntara-backend, otherwise either team; see [CODEOWNERS](CODEOWNERS)); `.claude/skills/**` links to `.agents/skills/**` |
 | Re-introducing hooks or shipping `settings.json` | **Not permitted** under this policy. Requires an explicit policy revision reviewed by `@syntara-orchestration/syntara-leads` |
 
 ### Review bar for skill and instruction changes
@@ -70,15 +70,23 @@ Pull requests that change shared agent skills or instruction files should:
 
 ## Decision: skills must beat a no-skill baseline
 
-The repository currently ships **no** shared skills. A pre-registered, blinded
-ablation (real tasks from this repository, three isolated agent runs per
-condition, hidden tests plus stress probes plus a judge on a different model)
-found that agents with all skills and component `AGENTS.md` files scored no
+A pre-registered, blinded ablation tested whether skills help when the agent
+can load them on its own during ordinary coding work. It used real tasks from
+this repository, three isolated agent runs per condition and three runner
+models, and graded with hidden tests, stress probes and a judge on a different
+model. Agents with every skill and the component `AGENTS.md` files scored no
 better than agents with only the root `AGENTS.md`, and no agent opened a skill
-or component instruction file in any run. Conventions the skills described are
-enforced by ESLint, TypeScript, and CI instead.
+in any run.
 
-A skill may be (re)added under `.agents/skills/`, with a tracked relative
+That ablation did not test **user-invoked workflow skills** (for example
+`/frontend-review-pr` and `/podman-compose-spinup-pr`), which run only when
+someone calls them. Several of those workflows read the reference skills
+(`user-invocable: false`) and `frontend/AGENTS.md` as their rulebook. All of
+them stay until an ablation compares each workflow invoked with its skill
+against the same request without it. A workflow that does not beat that
+baseline is removed, together with any reference skill only it uses.
+
+A new skill may be added under `.agents/skills/`, with a tracked relative
 symlink in `.claude/skills/`, only when a comparable ablation shows it raises
 the median score over the no-skill baseline.
 

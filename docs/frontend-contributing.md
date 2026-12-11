@@ -8,13 +8,17 @@ All pull requests must pass the `(Frontend) Required Checks` CI gate before merg
 
 ## AI-Assisted Development
 
-AI agents (Codex, Claude Code, Cursor) work in this repo without project skills: ESLint, TypeScript and CI enforce the conventions, and the closest existing code is the reference.
+This project ships with AI agent skills (canonical files in `.agents/skills/`; Claude Code symlinks in `.claude/skills/`) that guide agents through the development workflow — implementing features, reviewing code, and writing tests — using the project's standards. These skills work with Codex, Claude Code, Cursor, or any tool that reads the skill files.
 
 **New contributors should read [AI-Assisted Development](frontend/ai-assisted-development.md) before writing any code.** It explains:
 
-- How to check the result against the PatternFly 6 design language
+- How to use the **Frontend Specialist** agent to implement a feature using PatternFly, typed API clients, and Zod + react-hook-form
+- How to use the **PR Review** skill to check your code against the quality checklist before opening a PR
+- How to use the **Playwright E2E** skill to write end-to-end tests that work in both mock-API and real-backend mode
+- How to apply the **UX Design System** skill to match the project design language
 - How to review your implementation locally (dev server, browser states, keyboard/accessibility)
 - How to fix common guideline violations flagged during review
+- How to invoke `frontend-build-ui-feature` (`$frontend-build-ui-feature` in Codex or `/frontend-build-ui-feature` in Claude Code) to walk through the workflow
 
 The guide includes copy-ready prompt templates, a workflow diagram, and worked examples.
 

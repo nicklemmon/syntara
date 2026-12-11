@@ -1,5 +1,5 @@
 /**
- * Use `useDocLink` for
+ * Enforce frontend/AGENTS.md checklist item #27: Use `useDocLink` for
  * documentation URLs — never hardcode doc URLs.
  *
  * Detects string/template literals that match the allowlisted registry prefixes
@@ -52,6 +52,7 @@ export default {
       description:
         "Disallow hardcoded documentation URLs. Use `useDocLink('key')` from `src/utils/docs/useDocLink.ts` and pass the result to `SynPageHeader`'s `docLink` prop. Add new keys to `docsUrls.json` when adding new pages.",
       recommended: true,
+      url: 'See frontend/AGENTS.md checklist item #27 and `.agents/skills/frontend-coding-standards/SKILL.md` §24.',
     },
     messages: {
       noHardcodedDocUrl:

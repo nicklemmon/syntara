@@ -150,4 +150,6 @@ Live filter toolbar examples also appear in Storybook under list panel stories (
 ## For developers
 
 - Architecture and component APIs: [API Filtering Architecture](../architecture.md#api-filtering-architecture)
+- Adding filters to a new list page: [AGENTS.md — How do I add filters to a list page?](https://github.com/syntara-orchestration/syntara/blob/devel/frontend/AGENTS.md#how-do-i-add-filters-to-a-list-page)
+- Coding standards: `.agents/skills/frontend-coding-standards/SKILL.md` (`useCursorPagination`)
 - Unit tests: [Filter test helpers](../TEST_HELPERS_FILTER_TESTING.md)
