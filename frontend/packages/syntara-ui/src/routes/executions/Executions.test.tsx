@@ -310,6 +310,14 @@ describe('Executions Component', () => {
     expect(mockShowWarning).not.toHaveBeenCalled()
   })
 
+  it('offers a retry control on the default error state', () => {
+    mockExecutionsQuery([], false, { status: 500, detail: 'QA synthetic backend detail 500' })
+
+    render(<Executions />, { wrapper: TestWrapper })
+
+    expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+  })
+
   it('shows a permission message when the list API returns 403', () => {
     mockExecutionsQuery([], false, { status: 403, detail: 'Forbidden' })
 
