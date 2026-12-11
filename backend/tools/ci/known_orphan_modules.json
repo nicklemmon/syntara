@@ -1,5 +1,5 @@
 {
-  "description": "Glob patterns for modules intentionally not imported via standard import statements. Each pattern documents the discovery/registration mechanism that makes the module reachable at runtime.",
+  "description": "Glob patterns for modules intentionally not imported via standard import statements. Each pattern documents the discovery/registration mechanism that makes the module reachable at runtime. See docs/standards/static-analysis.md.",
   "patterns": {
     "syntara/*/router.py": "Auto-discovered by core.router_discovery.discover_and_register_routers() at app startup",
     "syntara/*/*_router.py": "Auto-discovered by core.router_discovery (matches *_router.py naming convention)",

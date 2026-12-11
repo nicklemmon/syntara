@@ -7,7 +7,7 @@
 # ~69 KB natively. Loading regopy first makes the
 # bindings consistent. Guarded because E2E CI images without libatomic.so.1
 # cannot import regopy at all (PR #560); those processes never evaluate rego.
-# tests/unit/authz/test_regopy_import_order.py guards this order.
+# See docs/standards/imports-and-modules.md ("Native import order").
 _REGOPY_PRELOAD_ERROR: str | None = None
 try:
     import regopy  # type: ignore[import-untyped]

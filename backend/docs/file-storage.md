@@ -263,3 +263,4 @@ All responses follow the RFC 9457 Problem Details format (see [Error Handling St
 - [audit.md](audit.md) — audit event framework, `AuditEventDispatcher`, event schema
 - [authorization.md](authorization.md) — RBAC, `PermissionChecker`, `VisibilityFilter`
 - [error-handling-strategy.md](error-handling-strategy.md) — RFC 9457 pattern, exception hierarchy
+- [docs/standards/access-control.md](standards/access-control.md) — project-scoped access control

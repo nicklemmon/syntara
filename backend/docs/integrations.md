@@ -335,3 +335,4 @@ src/syntara/tool_manager/          # Tool records discovered from MCP integratio
 - [runtime-settings.md](runtime-settings.md) — database-backed runtime settings (health check interval, max completion tokens)
 - [workflow-engine/agentic-node.md](workflow-engine/agentic-node.md) — AI agent node, LLM provider interaction at execution time
 - [workflow-engine/aap-nodes.md](workflow-engine/aap-nodes.md) — AAP job template and workflow job template execution
+- [standards/access-control.md](standards/access-control.md) — project-scoped access control

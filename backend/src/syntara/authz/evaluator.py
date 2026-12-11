@@ -115,7 +115,8 @@ def _warn_if_import_order_regressed() -> None:
     ended up first (preload removed, or an entrypoint that bypasses the
     ``syntara`` package), every rego evaluation leaks ~69 KB of native memory
     and the process will OOM under authz load.  See
-    the comment at the top of ``syntara/__init__.py``.
+    ``docs/standards/imports-and-modules.md`` ("Native import order: regopy
+    loads first").
     """
     if "regopy" not in sys.modules:
         return
@@ -129,7 +130,7 @@ def _warn_if_import_order_regressed() -> None:
             "A native library was imported before regopy — every rego evaluation "
             "will leak ~69 KB of native memory and the backend will OOM under "
             "authz load. The preload in syntara/__init__.py should prevent this; "
-            "see the comment at the top of syntara/__init__.py.",
+            "see docs/standards/imports-and-modules.md ('Native import order').",
             imported_before_regopy=offenders,
             regopy_preload_error=getattr(syntara, "_REGOPY_PRELOAD_ERROR", None),
         )
