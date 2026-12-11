@@ -236,17 +236,6 @@ async def call_llm(invocation_id: str, turn_id: str) -> str:
     ...
 ```
 
-## Tooling vs Convention
-
-**Convention only:**
-
-- Exception naming (`{Resource}{Condition}Error`)
-- Handler naming (`{resource}_{condition}_handler`)
-- Error code format (`SHOUTING_SNAKE_CASE`)
-- Domain base exception hierarchy
-- `PROBLEM_TYPES` key naming
-- Using `@retry_with_backoff` for LLM/external service calls
-
 ## Reference
 
 | File | Purpose |

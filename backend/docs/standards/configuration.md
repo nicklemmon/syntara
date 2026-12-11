@@ -267,16 +267,6 @@ def test_timeout_must_be_positive(monkeypatch):
 
 Source: `src/syntara/core/constants.py`. Put shared non-configurable values there and reference them instead of hardcoding the literal.
 
-## Tooling vs Convention
-
-**Convention only:**
-
-- Domain settings class naming (`{Domain}Settings`)
-- Field naming conventions (units of measure, descriptive prefixes)
-- `.env.example` kept in sync with code
-- Domain settings docstrings documenting purpose
-- Constants centralized in `constants.py` (no tooling enforcement)
-
 ## Runtime Settings (Global Settings Framework)
 
 Source: `src/syntara/settings/` (`catalog.py`, `store.py`, `models/`).

@@ -9,7 +9,6 @@ Syntara follows a **domain sub-spec → bundled spec** model:
 - Each API domain owns a sub-spec under `src/syntara/schemas/{domain}/openapi.yaml`
 - A single bundled spec at `src/syntara/schemas/openapi.yaml` is the committed source of truth
 - The bundled spec is **generated** — never edit it by hand
-- CI and pre-commit hooks enforce that the committed spec stays in sync with the implementation
 
 ## File Layout
 
@@ -36,8 +35,6 @@ Run `make help` for the spec targets.
 Comparison is **canonical** (semantic): the two specs are parsed and compared as data structures. Serialization-only diffs — whitespace, indentation, line endings, key order, quote style — are **not** considered meaningful changes and do **not** require a version update.
 
 ### Required version increment check (enforced)
-
-CI validates that the `info.version` increment is appropriate for the type of specification change. A change using the wrong version increment is **blocked** (`gate_code: incorrect_version_increment`) with an error naming the expected increment.
 
 | Change type | Detected via | Required version change |
 |-------------|--------------|------------------|
@@ -96,9 +93,6 @@ Run `make api-spec-drift-all` locally to reproduce the same check.
 
 ## OpenAPI Sub-spec Conventions
 
-### operationId
-
-Every endpoint operation MUST have an `operationId`. The validator (`tools/ci/validate_api_specs.py`) rejects specs that omit it.
 
 ### Operation summary
 
@@ -142,12 +136,11 @@ Each domain sub-spec MUST have a corresponding router module:
 
 Example of an existing remapping: the `executions` schema domain maps to the `workflows` Python package, implemented at `src/syntara/workflows/executions_router.py`.
 
-
 ## Public Spec
 
 The public spec (`openapi-public.yaml`) matches the runtime API spec served at `/api_docs/v1/openapi.json`. It excludes internal domains listed in `_INTERNAL_DOMAINS` in `tools/bundle_openapi.py` (currently `internal_metrics`). Internal endpoints use the `/_internal/` path prefix and are registered with `include_in_schema=False` in the runtime app.
 
-Use `make api-spec-bundle-public` to regenerate, or `make api-spec-bundle-all` to regenerate both specs together. CI runs `api-spec-bundle-all` and `api-spec-drift-all` to check both.
+Use `make api-spec-bundle-public` to regenerate, or `make api-spec-bundle-all` to regenerate both specs together.
 
 ## AsyncAPI / WebSocket Spec Conventions
 
@@ -166,7 +159,6 @@ Channel addresses MUST follow: `/ws/{component}/v1/{channel_name}`
 Every AsyncAPI spec MUST have a corresponding handler and vice versa:
 
 - Spec `schemas/{component}/websocket-{name}.yaml` → handler `src/syntara/{component}/ws/{name}.py`
-- A spec without a handler (orphan) or a handler without a spec (missing) both fail validation
 
 ## Tooling Reference
 

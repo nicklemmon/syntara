@@ -54,7 +54,7 @@ class ExecutionService:
 
 ## Configuration
 
-Source: `configure_app_logging()` in `src/syntara/core/logging/logging.py`. Ruff TID251 bans `structlog.configure` elsewhere.
+Source: `configure_app_logging()` in `src/syntara/core/logging/logging.py`.
 
 ## Log Levels
 
@@ -523,16 +523,6 @@ Violations of these standards will be flagged in code review and must be correct
 ## Output Formats
 
 Source: `src/syntara/core/logging/logging.py` (`text` and `json` renderers share one processor pipeline).
-
-## Tooling vs Convention
-
-**Convention only:**
-
-- Keyword argument naming consistency (entity ID conventions)
-- Log level selection (debug vs info vs warning)
-- Security-sensitive data exclusion (no tooling enforcement)
-- Exception logging pattern (`logger.exception()` in except blocks)
-- Output format selection (text vs json) per environment
 
 ## Reference
 

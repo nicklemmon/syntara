@@ -1,10 +1,6 @@
 # Static Analysis
 
-Three static analysis checks run in CI to catch dead code, import cycles, and orphan modules.
-
 ## Dead Code Detection (Vulture)
-
-[Vulture](https://github.com/jendrikseipp/vulture) finds unused functions, classes, variables, and imports via AST analysis.
 
 ### Running Locally
 
@@ -33,8 +29,6 @@ Vulture checks whether individual symbols are referenced, but it cannot detect a
 
 ## Import Cycle Detection (pyan3)
 
-[pyan3](https://github.com/Technologicat/pyan) detects circular import dependencies at the module level.
-
 ### Running Locally
 
 ```bash
@@ -62,8 +56,6 @@ Two patterns exist in the codebase for wiring exceptions to error handlers:
 Pattern B is the standard approach. String paths are resolved via `importlib` at registration time. See `src/syntara/core/exception_registry.py` line 59.
 
 ## Orphan Module Detection
-
-Custom script that finds Python modules not imported by any other module in the codebase. Catches dead modules where all symbols reference each other internally (Vulture would miss these since all symbols appear "used").
 
 ### Running Locally
 

@@ -38,8 +38,6 @@ async def list_credentials(
 
 ## Compliance Test Suite
 
-`tests/unit/api/test_auth_compliance.py` automatically discovers all registered API endpoints and validates each has an RBAC dependency (`PermissionChecker`, `VisibilityFilter`, or `ProjectScopeFilter`).
-
 ### Tests
 
 |------|---------------|

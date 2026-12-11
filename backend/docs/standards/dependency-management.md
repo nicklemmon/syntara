@@ -108,7 +108,6 @@ Never commit only pyproject.toml or only uv.lock. All three files must be synchr
 
 Review Renovate PRs for:
 - Breaking changes in release notes
-- Test failures in CI
 - Performance regressions
 - **Snyk SCA vulnerability findings** (see Vulnerability Scanning below)
 
@@ -142,18 +141,13 @@ When adding a new Python version:
 
 ## Vulnerability Scanning
 
-### Snyk Security Scanning
-
-Snyk runs in CI (`.github/workflows/`); vulnerabilities already on the base branch do not block a PR.
 
 ### Manual Review Policy
 
 All dependency update PRs require manual review and approval before merge:
 
 **Review checklist:**
-- Verify no HIGH or CRITICAL vulnerabilities detected by Snyk SCA
 - Review breaking changes in release notes
-- Confirm all CI checks pass
 - Assess security advisory details if vulnerabilities are present
 
 **Security-first approach:**
@@ -200,9 +194,6 @@ If a SAST or SCA finding is a false positive:
 
 **Important:** False positive exceptions are tracked in the Snyk dashboard, not in code comments. This allows centralized management and prevents exceptions from becoming stale as code evolves.
 
-## Enforcement
-
-If the requirements sync check fails, run `make sync-requirements` and commit the result.
 
 ## Common Pitfalls
 
@@ -242,17 +233,7 @@ Never edit these files manually. Always regenerate them:
 - uv.lock: `uv sync --extra dev`
 - requirements.txt: `make sync-requirements`
 
-## Tooling vs Convention
-
-**Convention only:**
-
-- Version constraint strategy (minimum-only vs upper-bounded vs strict minor)
-- Committing all three files together (pyproject.toml, uv.lock, requirements.txt)
-- Dependency review for Renovate PRs
-- Python version policy updates
-
 ## Reference
-
 
 **External:**
 

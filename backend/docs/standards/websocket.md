@@ -579,14 +579,3 @@ count = manager.get_active_connection_count_for_channel("invocations")
 ```python
 count = manager.get_active_connection_count_for_resource(invocation_id)
 ```
-
-## Tooling vs Convention
-
-**Convention only:**
-
-- Convention-based path mapping (`ws/{handler}.py` → `schemas/{component}/websocket-{handler}.yaml`)
-- Handler function naming (`handle_*` for bidirectional, `on_connect_*` for receive-only)
-- Message format (event_type, resource_id, timestamp, event_id structure)
-- Error event format (RFC 9457 Problem Details in `data` field)
-- Stream naming convention (`{resource_type}:{resource_id}:events`)
-- Template method overrides in `BaseWebSocketStreamingHandler`

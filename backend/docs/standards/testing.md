@@ -90,7 +90,6 @@ async def test_get_workflows_empty_list(base_client: AsyncClient) -> None:
 
 **Characteristics:**
 - Tests API shape, not business logic
-- Validates OpenAPI compliance
 - Tests error cases and edge cases comprehensively
 - Uses real or test database
 - Fast feedback on API breaking changes
@@ -339,23 +338,11 @@ async def test_logs_warning(self, mock_emit: Mock) -> None:
 - `caplog.at_level()` — same caching issue; stdlib handler injection doesn't help when structlog's bound logger bypasses it
 - Patching with a plain stdlib logger — structlog's `logger.warning(msg, key=value)` passes kwargs as structured fields, which stdlib's `_log()` rejects as unexpected keyword arguments
 
-## Tooling Enforcement vs Convention
-
-**Convention Only:**
-
-- Directory organization (mirrors src structure)
-- Fixture scoping strategy
-- Test type boundaries (unit vs integration)
-- Docstring style for tests
-- Helper vs fixture distinction
-
 ## Make Targets
 
 Run `make help` for the test targets.
 
 ## Coverage Requirements
-
-CI fails under the `fail_under` threshold in `[tool.coverage]` in `pyproject.toml`, which also lists the omitted paths.
 
 ### Coverage Reporting by Test Layer
 

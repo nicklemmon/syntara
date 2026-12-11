@@ -66,13 +66,9 @@ no-contract-regen: <justification>
 
 Use when a spec change has no impact on generated types — for example, updating endpoint descriptions, adding examples, or changing metadata. Minimum 10 characters of justification required. The legacy alias `no-ui-pr:` is also accepted.
 
-**Severity:** Informational (does not block merge). CI still posts a notice acknowledging the exception.
-
 ### Breaking changes and versioning
 
 Breaking changes and the `info.version` increment gate are governed by [OpenAPI Spec Management](openapi-spec-management.md#breaking-change-policy) — that is the single source of truth for the gate codes, the version-increment rules, and the `breaking-change-approved` override. In short: breaking changes are blocked in place, and every meaningful spec change must increment `info.version` by the correct segment.
-
-**Severity:** Blocking via the pre-commit hook `backend-check-openapi-breaking` and the `openapi-breaking-changes` CI job.
 
 ## WebSocket Scope
 

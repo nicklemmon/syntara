@@ -97,13 +97,3 @@ await worker.stop()  # cancels task, runs cleanup
 ### Active Workers
 
 Find current workers with `grep -rn "PeriodicWorker(" src/syntara`.
-
-## Tooling vs Convention
-
-**Convention only:**
-
-- Inheriting from `BaseService` for all services
-- Provider function pattern (`get_{domain}_service()`)
-- Extension mixin usage (EnrichQuery, ConvertResource, PostProcessing)
-- Middleware registration order
-- Worker lifecycle (start in lifespan entry, stop in finally)
